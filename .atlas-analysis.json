@@ -1,0 +1,118 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "FAD SDK",
+  "projectDescription": "Web SDK for integrating biometric authentication, document capture, liveness detection, and digital signature modules into mobile web applications",
+  "theme": "aspen",
+  "primaryColor": "#0066CC",
+  "lightColor": "#3399FF",
+  "darkColor": "#003366",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": ["introduction", "installation", "quickstart"]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": ["concepts/initialization", "concepts/modules", "concepts/error-handling", "concepts/environments"]
+          },
+          {
+            "group": "Modules",
+            "pages": [
+              "modules/capture-id-r",
+              "modules/capture-id-a",
+              "modules/liveness-3d",
+              "modules/signature",
+              "modules/videoagreement",
+              "modules/videotaping",
+              "modules/capture-id",
+              "modules/liveness-3d-i",
+              "modules/fingerprints-i",
+              "modules/liveness-t",
+              "modules/fadweb4",
+              "modules/biometrics-by-steps"
+            ]
+          },
+          {
+            "group": "Integration Guides",
+            "pages": [
+              "guides/npm-integration",
+              "guides/vanilla-js-integration",
+              "guides/best-practices",
+              "guides/troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core",
+            "pages": [
+              "api/fadsdk",
+              "api/constructor",
+              "api/environments",
+              "api/constants"
+            ]
+          },
+          {
+            "group": "Module Methods",
+            "pages": [
+              "api/start-regula",
+              "api/start-acuant",
+              "api/start-facetec",
+              "api/start-signature",
+              "api/start-videoagreement",
+              "api/start-videotaping",
+              "api/start-capture-id",
+              "api/start-identy-face",
+              "api/start-identy-fingerprints",
+              "api/start-liveness-toc"
+            ]
+          },
+          {
+            "group": "Error Codes",
+            "pages": [
+              "api/errors/regula",
+              "api/errors/acuant",
+              "api/errors/facetec",
+              "api/errors/signature",
+              "api/errors/videoagreement",
+              "api/errors/videotaping"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Document capture and OCR extraction with Regula and Acuant",
+    "3D liveness detection to prevent spoofing",
+    "Digital signature capture with biometrics",
+    "Video recording with face detection",
+    "Fingerprint capture integration",
+    "Multiple authentication module support",
+    "Cross-platform web compatibility"
+  ],
+  "publicApiSurface": [
+    "new FadSDK(token, options)",
+    "FAD_SDK.startRegula()",
+    "FAD_SDK.startAcuant()",
+    "FAD_SDK.startFacetec()",
+    "FAD_SDK.startSignature()",
+    "FAD_SDK.startVideoagreement()",
+    "FAD_SDK.startVideotaping()",
+    "FAD_SDK.startCaptureId()",
+    "FAD_SDK.startIdentyFace()",
+    "FAD_SDK.startIdentyFingerprints()",
+    "FAD_SDK.startLivenessToc()",
+    "FAD_SDK.end()",
+    "FadSDK.getFadEnvironments()",
+    "FadSDK.Constants",
+    "FadSDK.Errors"
+  ]
+}
