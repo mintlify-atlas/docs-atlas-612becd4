@@ -1,122 +1,104 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "FAD SDK",
+  "theme": "aspen",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#0066CC",
+    "light": "#3399FF",
+    "dark": "#003366"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/NAATTechnologies/Web"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/NAATTechnologies/Web"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Getting Started",
+            "pages": ["introduction", "installation", "quickstart"]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": ["concepts/initialization", "concepts/modules", "concepts/error-handling", "concepts/environments"]
+          },
+          {
+            "group": "Modules",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "modules/capture-id-r",
+              "modules/capture-id-a",
+              "modules/liveness-3d",
+              "modules/signature",
+              "modules/videoagreement",
+              "modules/videotaping",
+              "modules/capture-id",
+              "modules/liveness-3d-i",
+              "modules/fingerprints-i",
+              "modules/liveness-t",
+              "modules/fadweb4",
+              "modules/biometrics-by-steps"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Integration Guides",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
-            ]
-          },
-          {
-            "group": "Writing content",
-            "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
-            ]
-          },
-          {
-            "group": "AI tools",
-            "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "guides/npm-integration",
+              "guides/vanilla-js-integration",
+              "guides/best-practices",
+              "guides/troubleshooting"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "API Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Core",
             "pages": [
-              "api-reference/introduction"
+              "api/fadsdk",
+              "api/constructor",
+              "api/environments",
+              "api/constants"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Module Methods",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "api/start-regula",
+              "api/start-acuant",
+              "api/start-facetec",
+              "api/start-signature",
+              "api/start-videoagreement",
+              "api/start-videotaping",
+              "api/start-capture-id",
+              "api/start-identy-face",
+              "api/start-identy-fingerprints",
+              "api/start-liveness-toc"
+            ]
+          },
+          {
+            "group": "Error Codes",
+            "pages": [
+              "api/errors/regula",
+              "api/errors/acuant",
+              "api/errors/facetec",
+              "api/errors/signature",
+              "api/errors/videoagreement",
+              "api/errors/videotaping"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

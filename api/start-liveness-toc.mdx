@@ -1,0 +1,238 @@
+---
+title: "startLivenessToc()"
+description: "Perform facial liveness detection using TOC (Touch On Camera) technology"
+---
+
+## Method Signature
+
+```typescript
+FAD_SDK.startLivenessToc(
+  credentials: LivenessTocCredentials,
+  configuration?: Configuration
+): Promise<LivenessTocResponse>
+```
+
+## Description
+
+The `startLivenessToc()` method initiates the TOC (Touch On Camera) liveness detection module. This technology provides passive liveness detection to ensure a live person is present during face capture.
+
+## Parameters
+
+<ParamField path="credentials" type="LivenessTocCredentials" required>
+  TOC liveness service credentials
+  
+  <Expandable title="properties">
+    <ParamField path="app" type="string" required>
+      Your TOC application identifier
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="configuration" type="Configuration">
+  Optional configuration object for customizing the module's behavior and appearance
+  
+  <Expandable title="properties">
+    <ParamField path="views" type="object">
+      Control which views are displayed
+      - `instructions` - Show/hide instruction screen
+    </ParamField>
+    <ParamField path="livenessDetection" type="object">
+      Liveness detection settings
+      - `mode` - Detection mode (0 for passive, other values for active modes)
+    </ParamField>
+    <ParamField path="customization" type="object">
+      Customize colors, fonts, legends, and styles for the module
+      
+      <Expandable title="customization properties">
+        <ParamField path="moduleCustomization" type="object">
+          Module-specific customization
+          - `legends.locale` - Language locale (e.g., 'es', 'en')
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Returns
+
+<ResponseField name="LivenessTocResponse" type="Promise<object>">
+  A promise that resolves with the TOC liveness module response
+  
+  <Expandable title="response properties">
+    <ResponseField name="event" type="string">
+      The event type - `MODULE_CLOSED` if user closed the module, or completion event
+    </ResponseField>
+    <ResponseField name="data" type="object">
+      The captured liveness data
+      
+      <Expandable title="data properties">
+        <ResponseField name="faceScan" type="string">
+          The captured face image (base64 encoded or URL)
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Code Example
+
+<CodeGroup>
+```typescript TypeScript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const CREDENTIALS = {
+  app: 'YOUR_TOC_APP_ID',
+};
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+const CONFIGURATION = {
+  views: {
+    instructions: true,
+  },
+  livenessDetection: {
+    mode: 0, // Passive liveness detection
+  },
+  customization: {
+    fadCustomization: {
+      colors: {
+        primary: '#0066CC',
+      },
+      buttons: {
+        primary: {
+          backgroundColor: '#0066CC',
+          labelColor: '#ffffff',
+        },
+      },
+    },
+    moduleCustomization: {
+      legends: {
+        locale: 'en',
+      },
+      legendsInstructions: {
+        title: 'Liveness Check',
+        subtitle: 'Position your face in the guide',
+        buttonNext: 'Continue',
+      },
+    },
+  },
+};
+
+async function performLivenessToc() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const moduleResponse = await FAD_SDK.startLivenessToc(
+      CREDENTIALS,
+      CONFIGURATION
+    );
+
+    if (moduleResponse.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+      console.log('Module closed by user');
+      return;
+    }
+
+    // Process the results
+    console.log('Liveness check completed successfully');
+    
+    const faceImage = moduleResponse.data.faceScan;
+    console.log('Face image:', faceImage);
+
+    // Display in HTML element
+    // document.getElementById('image-id').src = faceImage;
+
+  } catch (error) {
+    if (error.code === FadSDK.Errors.LivenessToc.SERVICE_ERROR) {
+      console.error('Service error occurred');
+    } else if (error.code === FadSDK.Errors.LivenessToc.TIMEOUT_EXCEEDED) {
+      console.error('Timeout exceeded');
+    } else if (error.code === FadSDK.Errors.LivenessToc.FACE_BLURRY) {
+      console.error('Face image is too blurry');
+    } else {
+      console.error('Error:', error);
+    }
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+
+```javascript JavaScript
+const FadSDK = require('@fad-producto/fad-sdk');
+
+const CREDENTIALS = {
+  app: 'YOUR_TOC_APP_ID',
+};
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+const CONFIGURATION = {
+  views: {
+    instructions: true,
+  },
+  livenessDetection: {
+    mode: 0,
+  },
+  customization: {
+    moduleCustomization: {
+      legends: {
+        locale: 'en',
+      },
+    },
+  },
+};
+
+async function performLivenessToc() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const moduleResponse = await FAD_SDK.startLivenessToc(
+      CREDENTIALS,
+      CONFIGURATION
+    );
+
+    if (moduleResponse.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+      console.log('Module closed by user');
+      return;
+    }
+
+    console.log('Liveness check completed');
+    console.log(moduleResponse.data);
+
+  } catch (error) {
+    console.error('Error:', error);
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+</CodeGroup>
+
+## Error Handling
+
+The method may throw errors that can be identified using `FadSDK.Errors.LivenessToc`:
+
+- `SERVICE_ERROR` - Service error occurred
+- `TIMEOUT_EXCEEDED` - Detection timeout was exceeded
+- `FACE_BLURRY` - Captured face image is too blurry
+
+<Note>
+  TOC liveness detection provides passive liveness checking, which means the user doesn't need to perform specific actions like nodding or smiling.
+</Note>
+
+<Note>
+  Always call `FAD_SDK.end()` in a `finally` block to properly clean up resources after the module completes or fails.
+</Note>
+
+## Related Methods
+
+- [startFacetec()](/api/start-facetec) - 3D liveness detection with FaceTec
+- [startIdentyFace()](/api/start-identy-face) - Face capture with Identy technology

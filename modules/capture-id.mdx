@@ -1,0 +1,556 @@
+---
+title: 'Capture-id Module (Legacy)'
+description: 'Legacy document capture module with AI-powered ID detection and OCR extraction'
+---
+
+## Overview
+
+The Capture-id module is the legacy document capture solution that uses AI-powered detection to automatically capture ID documents with OCR data extraction. While still supported, consider using [Capture-id&R](/modules/capture-id-r) or [Capture-id&A](/modules/capture-id-a) for enhanced features and vendor-specific integrations.
+
+<Note>
+  This is a legacy module. For new implementations, consider using Capture-id&R (Regula) or Capture-id&A (Acuant) for enhanced features.
+</Note>
+
+## Key Features
+
+- **AI-Powered Detection**: Automatic ID detection and capture
+- **Real-time Feedback**: Visual guidance for document positioning
+- **OCR Extraction**: Extract text data from ID documents
+- **Quality Checks**: Built-in validation for blur and document quality
+- **Multi-side Capture**: Support for front and back capture
+- **Customizable UI**: Full customization of detection feedback and styling
+- **No External Dependencies**: Self-contained solution without third-party vendors
+
+## Hardware Requirements
+
+- Modern web browser with camera access
+- Device camera (mobile or desktop)
+- Stable internet connection
+- HTTPS protocol (required for camera access)
+- WebRTC support
+
+## Installation
+
+```bash
+npm install @fad-producto/fad-sdk
+```
+
+## Implementation
+
+<Steps>
+  <Step title="Import SDK and Configure">
+    Import the FAD SDK and set up your configuration:
+
+    ```typescript
+    import FadSDK from '@fad-producto/fad-sdk';
+
+    const TOKEN = 'YOUR_FAD_TOKEN';
+
+    const CONFIGURATION = {
+      views: {
+        instructions: false,
+        preview: false,
+      },
+    };
+    ```
+  </Step>
+
+  <Step title="Customize Detection Legends">
+    Set up real-time detection feedback messages:
+
+    ```typescript
+    const CONFIGURATION = {
+      // ... previous config
+      customization: {
+        moduleCustomization: {
+          legends: {
+            title: 'ID Capture',
+            detection: {
+              noDocument: 'Place document in frame',
+              goodDocument: 'Hold steady',
+              bigDocument: 'Move away',
+              smallDocument: 'Move closer',
+              invalidBack: 'Show front side',
+              invalidFront: 'Show back side',
+              blurryDocument: 'Document unclear, hold steady',
+            },
+            subtitle: {
+              front: 'Front',
+              back: 'Back',
+            },
+            instruction: {
+              front: 'ID Capture',
+              back: 'ID Capture',
+            },
+          },
+        },
+      },
+    };
+    ```
+  </Step>
+
+  <Step title="Customize Visual Styling">
+    Configure the detection UI appearance:
+
+    ```typescript
+    const CONFIGURATION = {
+      // ... previous config
+      customization: {
+        moduleCustomization: {
+          style: {
+            outerBackgroundColor: '#2b2b2b66',
+            idDetectedOuterBackgroundColor: '#0a0a0ab3',
+            detectionBorder: {
+              initial: {
+                color: '#FFFFFF',
+                style: 'solid',
+                width: '4px',
+              },
+              warning: {
+                color: '#FFDC45',
+                style: 'solid',
+                width: '4px',
+              },
+              detected: {
+                color: '#009895',
+                style: 'solid',
+                width: '4px',
+              },
+            },
+            instruction: {
+              initial: {
+                backgroundColor: '#000000b5',
+                color: '#FFFFFF',
+              },
+              warning: {
+                backgroundColor: '#FFDC45B5',
+                color: '#FFFFFF',
+              },
+              detected: {
+                backgroundColor: '#009895',
+                color: '#FFFFFF',
+              },
+            },
+          },
+        },
+      },
+    };
+    ```
+  </Step>
+
+  <Step title="Initialize SDK and Start Capture">
+    Create the SDK instance and start the capture process:
+
+    ```typescript
+    async function initProcess() {
+      const options = {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      };
+
+      const FAD_SDK = new FadSDK(TOKEN, options);
+      
+      try {
+        const captureIdResponse = await FAD_SDK.startCaptureId(CONFIGURATION);
+
+        console.log('Process completed', captureIdResponse);
+
+        // Access captured data
+        const frontImage = captureIdResponse.data.image.front.data;
+        const backImage = captureIdResponse.data.image.back?.data;
+        const ocrData = captureIdResponse.data.ocr;
+
+        // Display results
+        displayResults(frontImage, backImage, ocrData);
+
+      } catch (ex) {
+        console.error('Process error:', ex);
+        handleError(ex);
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Step>
+</Steps>
+
+## Response Structure
+
+```typescript
+{
+  event: string,  // 'PROCESS_COMPLETED'
+  data: {
+    image: {
+      front: {
+        data: string,  // Base64 image of front side
+      },
+      back?: {
+        data: string,  // Base64 image of back side (if applicable)
+      }
+    },
+    ocr: {
+      firstName: string,
+      lastName: string,
+      documentNumber: string,
+      dateOfBirth: string,
+      address: string,
+      // ... additional fields based on document type
+    }
+  }
+}
+```
+
+## Error Handling
+
+Handle errors using the SDK error constants:
+
+<CodeGroup>
+
+```typescript Camera Not Readable
+if (ex.code === FadSDK.Errors.CaptureId.NOT_READABLE_CAMERA) {
+  alert('Camera is being used by another application.');
+}
+```
+
+```typescript Service Error
+if (ex.code === FadSDK.Errors.CaptureId.SERVICE_ERROR) {
+  console.error('OCR service error');
+  // Retry capture
+}
+```
+
+```typescript Model Failed
+if (ex.code === FadSDK.Errors.CaptureId.MODEL_FAILED) {
+  console.error('AI model failed to load');
+  // Check network connection
+}
+```
+
+```typescript TensorFlow Lite Error
+if (ex.code === FadSDK.Errors.CaptureId.TF_LITE_ERROR) {
+  console.error('TensorFlow Lite initialization failed');
+  // Browser may not support required features
+}
+```
+
+</CodeGroup>
+
+## Detection States
+
+The module provides real-time feedback based on document detection state:
+
+| State | Description | Border Color | Action |
+|-------|-------------|--------------|--------|
+| `noDocument` | No document detected | White | Place document in frame |
+| `smallDocument` | Document too far | Warning | Move closer |
+| `bigDocument` | Document too close | Warning | Move away |
+| `blurryDocument` | Document unclear | Warning | Hold steady |
+| `goodDocument` | Ready to capture | Success | Hold steady (auto-capture) |
+| `invalidFront` | Wrong side shown | Warning | Show correct side |
+| `invalidBack` | Wrong side shown | Warning | Show correct side |
+
+## Configuration Options
+
+<AccordionGroup>
+  <Accordion title="View Configuration">
+    Control which screens are displayed:
+
+    ```typescript
+    views: {
+      instructions: false,  // Hide instruction screen
+      preview: false        // Hide preview screen
+    }
+    ```
+
+    <Info>
+      Disabling views creates a streamlined experience but removes user guidance.
+    </Info>
+  </Accordion>
+
+  <Accordion title="Detection Border Styling">
+    Customize the frame border appearance:
+
+    ```typescript
+    detectionBorder: {
+      initial: {
+        color: '#FFFFFF',    // Default state
+        style: 'solid',
+        width: '4px',
+      },
+      warning: {
+        color: '#FFDC45',    // Warning states (too close, too far, blur)
+        style: 'solid',
+        width: '4px',
+      },
+      detected: {
+        color: '#009895',    // Good document detected
+        style: 'solid',
+        width: '4px',
+      },
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Instruction Styling">
+    Customize the feedback message appearance:
+
+    ```typescript
+    instruction: {
+      initial: {
+        backgroundColor: '#000000b5',  // Semi-transparent black
+        color: '#FFFFFF',
+      },
+      warning: {
+        backgroundColor: '#FFDC45B5',  // Semi-transparent yellow
+        color: '#FFFFFF',
+      },
+      detected: {
+        backgroundColor: '#009895',    // Teal green
+        color: '#FFFFFF',
+      },
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Path Dependencies">
+    Override default asset paths:
+
+    ```typescript
+    pathDependencies: {
+      imageDirectory: 'https://your-cdn.com/images',
+      jsDirectory: 'https://your-cdn.com/js',
+      images: {
+        nativeCaptureInstruction: 'https://your-cdn.com/custom-instruction.png'
+      }
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Usage Examples
+
+<Tabs>
+  <Tab title="Minimal Implementation">
+    ```typescript
+    import FadSDK from '@fad-producto/fad-sdk';
+
+    async function captureId() {
+      const FAD_SDK = new FadSDK(TOKEN, {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      });
+
+      try {
+        const response = await FAD_SDK.startCaptureId({
+          views: { instructions: false, preview: false }
+        });
+
+        return {
+          frontImage: response.data.image.front.data,
+          backImage: response.data.image.back?.data,
+          ocrData: response.data.ocr,
+        };
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Tab>
+
+  <Tab title="With Custom Styling">
+    ```typescript
+    const CUSTOM_CONFIG = {
+      views: {
+        instructions: true,
+        preview: true,
+      },
+      customization: {
+        fadCustomization: {
+          colors: {
+            primary: '#007AFF',
+          },
+        },
+        moduleCustomization: {
+          legends: {
+            detection: {
+              noDocument: 'Position your ID',
+              goodDocument: 'Perfect! Hold still',
+              smallDocument: 'Get a bit closer',
+              bigDocument: 'Move back a little',
+              blurryDocument: 'Hold your device steady',
+            },
+          },
+          style: {
+            detectionBorder: {
+              detected: {
+                color: '#00FF00',
+                style: 'solid',
+                width: '6px',
+              },
+            },
+          },
+        },
+      },
+    };
+
+    async function captureWithCustomUI() {
+      const FAD_SDK = new FadSDK(TOKEN, {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      });
+
+      try {
+        return await FAD_SDK.startCaptureId(CUSTOM_CONFIG);
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Tab>
+
+  <Tab title="With Error Handling">
+    ```typescript
+    async function robustCaptureId(maxRetries = 3) {
+      const FAD_SDK = new FadSDK(TOKEN, {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      });
+
+      let attempt = 0;
+
+      while (attempt < maxRetries) {
+        try {
+          const response = await FAD_SDK.startCaptureId(CONFIGURATION);
+          return response.data;
+        } catch (ex) {
+          attempt++;
+
+          if (ex.code === FadSDK.Errors.CaptureId.NOT_READABLE_CAMERA) {
+            throw new Error('Camera not accessible');
+          }
+
+          if (ex.code === FadSDK.Errors.CaptureId.TF_LITE_ERROR) {
+            throw new Error('Browser not supported');
+          }
+
+          if (attempt >= maxRetries) {
+            throw new Error(`Capture failed after ${maxRetries} attempts`);
+          }
+
+          console.log(`Retrying... (${attempt}/${maxRetries})`);
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        } finally {
+          if (attempt >= maxRetries || attempt === 0) {
+            FAD_SDK.end();
+          }
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Good Lighting" icon="lightbulb">
+    Instruct users to ensure adequate lighting for better detection and OCR accuracy.
+  </Card>
+  
+  <Card title="Steady Hands" icon="hand">
+    Encourage users to keep device and document steady during capture.
+  </Card>
+  
+  <Card title="Clean Camera" icon="camera">
+    Remind users to clean camera lens for clearer captures.
+  </Card>
+  
+  <Card title="Flat Document" icon="id-card">
+    Ensure document is flat and fully visible within the frame.
+  </Card>
+</CardGroup>
+
+## Migration Guide
+
+<Warning>
+  Planning to migrate from Capture-id? Review the migration guide for your chosen replacement module.
+</Warning>
+
+### Migrating to Capture-id&R (Regula)
+
+```typescript
+// Before (Capture-id)
+const response = await FAD_SDK.startCaptureId(CONFIGURATION);
+
+// After (Capture-id&R)
+const response = await FAD_SDK.startRegula(
+  REGULA_CREDENTIALS,
+  FadSDK.Constants.Regula.CaptureType.CAMERA_SNAPSHOT,
+  true,  // idData
+  true,  // idPhoto
+  CONFIGURATION
+);
+```
+
+**Benefits:**
+- Enhanced document authentication
+- More accurate OCR
+- Better fraud detection
+- Support for more document types
+
+### Migrating to Capture-id&A (Acuant)
+
+```typescript
+// Before (Capture-id)
+const response = await FAD_SDK.startCaptureId(CONFIGURATION);
+
+// After (Capture-id&A)
+const response = await FAD_SDK.startAcuant(
+  ACUANT_CREDENTIALS,
+  true,   // idData
+  true,   // idPhoto
+  true,   // manualCapture
+  CONFIGURATION
+);
+```
+
+**Benefits:**
+- Professional-grade verification
+- Better quality metrics
+- Enhanced security features
+- Comprehensive validation
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Camera Issues">
+    - Verify camera permissions are granted
+    - Check if camera is used by another app
+    - Ensure HTTPS is used
+    - Test on different browsers
+  </Accordion>
+
+  <Accordion title="Detection Not Working">
+    - Improve lighting conditions
+    - Ensure document is flat
+    - Move document within optimal distance
+    - Clean camera lens
+    - Check network connectivity for model loading
+  </Accordion>
+
+  <Accordion title="OCR Extraction Poor">
+    - Improve lighting
+    - Ensure document is in focus
+    - Hold device steady
+    - Clean document surface
+  </Accordion>
+
+  <Accordion title="Model Loading Fails">
+    - Check internet connection
+    - Verify browser supports WebGL
+    - Check browser console for errors
+    - Ensure browser is up to date
+  </Accordion>
+</AccordionGroup>
+
+## Related Modules
+
+- [Capture-id&R](/modules/capture-id-r) - Document capture with Regula (Recommended)
+- [Capture-id&A](/modules/capture-id-a) - Document capture with Acuant (Recommended)
+- [Liveness-3D](/modules/liveness-3d) - Face liveness detection

@@ -1,0 +1,613 @@
+---
+title: 'Fingerprints&I Module'
+description: 'Advanced fingerprint capture module powered by Identy for secure biometric authentication'
+---
+
+## Overview
+
+The Fingerprints&I module provides contactless fingerprint capture using Identy technology. This module enables high-quality fingerprint capture directly from device cameras, supporting multiple finger detection modes for comprehensive biometric verification.
+
+## Key Features
+
+- **Contactless Capture**: Capture fingerprints using device camera (no sensor required)
+- **Multiple Detection Modes**: Support for various finger combinations (4 fingers, single finger)
+- **Real-time Feedback**: Visual guidance during capture process
+- **Quality Validation**: Automatic quality checks and blur detection
+- **Hand Detection**: Left and right hand support
+- **Biometric Templates**: Generates standard fingerprint templates
+- **Customizable UI**: Full customization of feedback messages and styling
+- **Cross-Platform**: Works on mobile and desktop with camera
+
+## Hardware Requirements
+
+<Warning>
+  This module requires valid Identy credentials including model URL.
+</Warning>
+
+- Modern web browser with WebRTC support
+- High-quality device camera (8MP or higher recommended)
+- Good lighting conditions (natural or bright indoor lighting)
+- Stable internet connection
+- HTTPS protocol (required)
+
+<Note>
+  Flash capability is recommended for optimal capture quality, especially in low-light conditions.
+</Note>
+
+## Installation
+
+```bash
+npm install @fad-producto/fad-sdk
+```
+
+## Implementation
+
+<Steps>
+  <Step title="Import SDK and Configure Credentials">
+    Import the FAD SDK and set up your Identy credentials:
+
+    ```typescript
+    import FadSDK from '@fad-producto/fad-sdk';
+
+    const CREDENTIALS = {
+      modelUrl: 'YOUR_IDENTY_MODEL_URL',
+    };
+
+    const TOKEN = 'YOUR_FAD_TOKEN';
+    ```
+  </Step>
+
+  <Step title="Define Detection Modes">
+    Specify which fingers to capture:
+
+    ```typescript
+    // Capture left 4 fingers and right 4 fingers
+    const detectionModes = ['L4F', 'R4F'];
+
+    // Other options:
+    // 'L4F' - Left 4 fingers (index, middle, ring, pinky)
+    // 'R4F' - Right 4 fingers
+    // 'LT'  - Left thumb
+    // 'RT'  - Right thumb
+    // 'L1F' - Left single finger
+    // 'R1F' - Right single finger
+    ```
+  </Step>
+
+  <Step title="Configure Module Settings">
+    Set up capture configuration:
+
+    ```typescript
+    const CONFIGURATION = {
+      livenesCheck: true,
+      asThreshold: 'HIGH',
+      captureTimeout: 60000,  // 60 seconds
+      headerProcess: window.location.origin,
+      customization: {
+        moduleCustomization: {
+          style: {
+            identy: {
+              boxes: {
+                initial: null,
+                updating: null,
+              },
+              header: {
+                flashing: {
+                  initial: '#FFFFFF',
+                  middle: '#FFFFFF',
+                  final: '#FFFFFF',
+                },
+              },
+              instruction: {
+                color: '#FFFFFF',
+              },
+            },
+          },
+        },
+      },
+    };
+    ```
+  </Step>
+
+  <Step title="Customize Feedback Legends">
+    Configure user feedback messages:
+
+    ```typescript
+    const CONFIGURATION = {
+      // ... previous config
+      customization: {
+        moduleCustomization: {
+          legends: {
+            identy: {
+              feedbackRetry: 'Something went wrong, please change location',
+              feedbackSearching: 'Searching...',
+              feedbackInsideGuide: 'Please keep your hand inside the guide',
+              feedbackPleaseHold: 'Please hold',
+              feedbackPleaseHoldFlash: 'Please wait for the flash',
+              feedbackPleaseMove: 'Move fingers slightly to improve focus',
+              feedbackNoFingers: 'Searching for {0} hand',
+              feedbackStable: 'Keep your hand stable',
+              feedbackHandFar: 'Move hand closer',
+              feedbackHandClose: 'Move hand away',
+              feedbackCapturing: 'Capturing',
+              feedbackCaptured: 'Captured',
+              feedbackBlurry: 'Blurry quality, please retry',
+              hand: {
+                left: 'left',
+                right: 'right',
+              },
+            },
+          },
+        },
+      },
+    };
+    ```
+  </Step>
+
+  <Step title="Initialize SDK and Start Capture">
+    Create the SDK instance and start the fingerprint capture:
+
+    ```typescript
+    async function initProcess() {
+      const options = {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      };
+
+      const detectionModes = ['L4F', 'R4F'];
+
+      const FAD_SDK = new FadSDK(TOKEN, options);
+      
+      try {
+        const moduleResponse = await FAD_SDK.startIdentyFingerprints(
+          detectionModes,
+          CREDENTIALS,
+          CONFIGURATION
+        );
+
+        console.log('Process completed', moduleResponse);
+
+        // Access captured fingerprint data
+        const fingerprintData = moduleResponse.data;
+        console.log('Fingerprint templates:', fingerprintData);
+
+        // Process or upload fingerprint data
+        await uploadFingerprints(fingerprintData);
+
+      } catch (ex) {
+        console.error('Process error:', ex);
+        handleError(ex);
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Step>
+</Steps>
+
+## Response Structure
+
+```typescript
+{
+  event: string,  // 'PROCESS_COMPLETED'
+  data: {
+    // Structure varies based on detection modes
+    leftHand?: {
+      fourFingers?: {
+        templates: object,  // Fingerprint templates
+        quality: number,
+        images: string[],   // Base64 images
+      },
+      thumb?: {
+        templates: object,
+        quality: number,
+        images: string[],
+      },
+    },
+    rightHand?: {
+      fourFingers?: {
+        templates: object,
+        quality: number,
+        images: string[],
+      },
+      thumb?: {
+        templates: object,
+        quality: number,
+        images: string[],
+      },
+    },
+  }
+}
+```
+
+<Info>
+  The templates object contains biometric fingerprint data that can be used for matching. Quality scores indicate capture quality.
+</Info>
+
+## Error Handling
+
+Handle errors using the SDK error constants:
+
+<CodeGroup>
+
+```typescript No Credentials
+if (ex.code === FadSDK.Errors.Identy.NO_CREDENTIALS) {
+  alert('Credentials are missing. Please provide model URL.');
+}
+```
+
+```typescript Timeout
+if (ex.code === FadSDK.Errors.Identy.TIME_OUT) {
+  alert('Capture timed out. Please retry with better conditions.');
+}
+```
+
+```typescript Camera Permission
+if (ex.code === FadSDK.Errors.Identy.CAMERA_PERMISSION_DENIED) {
+  alert('Camera permission required. Please enable camera access.');
+}
+```
+
+```typescript Poor Quality
+if (ex.code === FadSDK.Errors.Identy.QUALITY_TOO_LOW) {
+  alert('Capture quality is too low. Please retry with better lighting.');
+}
+```
+
+</CodeGroup>
+
+## Detection Modes
+
+<Tabs>
+  <Tab title="Four Fingers">
+    Capture four fingers simultaneously (index, middle, ring, pinky):
+
+    ```typescript
+    const detectionModes = ['L4F', 'R4F'];
+    // L4F - Left hand 4 fingers
+    // R4F - Right hand 4 fingers
+    ```
+
+    **Use Cases:**
+    - Standard biometric enrollment
+    - Multiple fingerprint verification
+    - Government ID programs
+
+    **Requirements:**
+    - All 4 fingers must be visible
+    - Fingers should be spread slightly
+    - Hand must be flat and stable
+  </Tab>
+
+  <Tab title="Thumbs">
+    Capture thumb separately:
+
+    ```typescript
+    const detectionModes = ['LT', 'RT'];
+    // LT - Left thumb
+    // RT - Right thumb
+    ```
+
+    **Use Cases:**
+    - Additional verification factor
+    - Complete 10-finger capture
+    - Enhanced security
+
+    **Requirements:**
+    - Thumb clearly visible
+    - Thumb should be angled for full print visibility
+  </Tab>
+
+  <Tab title="Single Finger">
+    Capture individual fingers:
+
+    ```typescript
+    const detectionModes = ['L1F', 'R1F'];
+    // L1F - Left hand single finger
+    // R1F - Right hand single finger
+    ```
+
+    **Use Cases:**
+    - Quick verification
+    - Index finger only capture
+    - Simplified enrollment
+
+    **Requirements:**
+    - Single finger clearly visible
+    - Finger should be centered in frame
+  </Tab>
+
+  <Tab title="Complete Capture">
+    Capture all 10 fingers:
+
+    ```typescript
+    const detectionModes = ['L4F', 'LT', 'R4F', 'RT'];
+    ```
+
+    **Use Cases:**
+    - Complete biometric enrollment
+    - High-security applications
+    - Government/legal requirements
+
+    **Note:**
+    User will be guided through multiple capture steps.
+  </Tab>
+</Tabs>
+
+## Configuration Options
+
+<AccordionGroup>
+  <Accordion title="Capture Timeout">
+    Set maximum time for capture:
+
+    ```typescript
+    captureTimeout: 60000  // Milliseconds (60 seconds)
+    ```
+
+    Consider:
+    - Number of fingers to capture
+    - Expected lighting conditions
+    - User experience level
+  </Accordion>
+
+  <Accordion title="Quality Threshold">
+    Configure quality requirements:
+
+    ```typescript
+    asThreshold: 'HIGH'  // Options: 'LOW', 'MEDIUM', 'HIGH'
+    ```
+
+    | Level | Quality | Use Case |
+    |-------|---------|----------|
+    | LOW | Basic | Quick verification |
+    | MEDIUM | Standard | General purpose |
+    | HIGH | Premium | Critical applications |
+  </Accordion>
+
+  <Accordion title="Flash Settings">
+    Customize flash indicator:
+
+    ```typescript
+    header: {
+      flashing: {
+        initial: '#FFFFFF',  // Flash start color
+        middle: '#FFFF00',   // Flash peak color
+        final: '#FFFFFF',    // Flash end color
+      },
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Custom Feedback Messages">
+    All feedback messages are customizable:
+
+    ```typescript
+    legends: {
+      identy: {
+        feedbackSearching: 'Looking for your hand...',
+        feedbackHandFar: 'Please move closer',
+        feedbackHandClose: 'Too close, move back',
+        feedbackStable: 'Hold steady',
+        feedbackCapturing: 'Capturing now',
+        feedbackCaptured: 'Success!',
+        // ... more options
+      },
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Usage Examples
+
+<Tabs>
+  <Tab title="Basic Enrollment">
+    ```typescript
+    async function enrollFingerprints(userId) {
+      const detectionModes = ['L4F', 'R4F'];  // Both hands, 4 fingers each
+      
+      const FAD_SDK = new FadSDK(TOKEN, {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      });
+
+      try {
+        const response = await FAD_SDK.startIdentyFingerprints(
+          detectionModes,
+          CREDENTIALS,
+          CONFIGURATION
+        );
+
+        // Save to database
+        await saveFingerprints({
+          userId,
+          fingerprintData: response.data,
+          timestamp: new Date().toISOString(),
+        });
+
+        return response.data;
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Tab>
+
+  <Tab title="Quick Verification">
+    ```typescript
+    async function quickVerify() {
+      // Capture just right index finger
+      const detectionModes = ['R1F'];
+      
+      const FAD_SDK = new FadSDK(TOKEN, {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      });
+
+      try {
+        const response = await FAD_SDK.startIdentyFingerprints(
+          detectionModes,
+          CREDENTIALS,
+          {
+            ...CONFIGURATION,
+            captureTimeout: 30000,  // Shorter timeout for quick capture
+          }
+        );
+
+        // Compare with stored template
+        const match = await verifyFingerprint(
+          response.data.rightHand.singleFinger.templates
+        );
+
+        return match;
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Tab>
+
+  <Tab title="Complete 10-Finger Capture">
+    ```typescript
+    async function captureTenFingers(userId) {
+      const detectionModes = ['L4F', 'LT', 'R4F', 'RT'];
+      
+      const FAD_SDK = new FadSDK(TOKEN, {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      });
+
+      try {
+        const response = await FAD_SDK.startIdentyFingerprints(
+          detectionModes,
+          CREDENTIALS,
+          {
+            ...CONFIGURATION,
+            captureTimeout: 120000,  // Longer timeout for multiple captures
+          }
+        );
+
+        // Process all fingerprints
+        const allFingerprints = {
+          leftFourFingers: response.data.leftHand.fourFingers,
+          leftThumb: response.data.leftHand.thumb,
+          rightFourFingers: response.data.rightHand.fourFingers,
+          rightThumb: response.data.rightHand.thumb,
+        };
+
+        // Save to backend
+        await enrollCompleteFingerprints(userId, allFingerprints);
+
+        return allFingerprints;
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Optimal Lighting" icon="lightbulb">
+    Use bright, even lighting. Natural light or bright indoor lighting works best.
+  </Card>
+  
+  <Card title="Hand Position" icon="hand">
+    Ensure hand is flat, fingers slightly spread, and positioned within the guide.
+  </Card>
+  
+  <Card title="Stability" icon="hand-holding">
+    Keep hand and device stable during capture. Use a stable surface if possible.
+  </Card>
+  
+  <Card title="Quality Check" icon="check">
+    Validate quality scores and implement minimum thresholds for your use case.
+  </Card>
+</CardGroup>
+
+## Capture Tips for Users
+
+<Steps>
+  <Step title="Clean Hands">
+    Ensure hands are clean and dry. Remove any dirt, moisture, or lotions.
+  </Step>
+  
+  <Step title="Good Lighting">
+    Position yourself in a well-lit area with even lighting.
+  </Step>
+  
+  <Step title="Flat Hand">
+    Keep hand flat and fingers slightly spread within the guide.
+  </Step>
+  
+  <Step title="Hold Steady">
+    Remain still during capture, especially when flash occurs.
+  </Step>
+  
+  <Step title="Follow Guidance">
+    Follow on-screen instructions to move closer, away, or adjust position.
+  </Step>
+</Steps>
+
+## Security Considerations
+
+<Warning>
+  Fingerprint data is sensitive biometric information. Implement strict security measures.
+</Warning>
+
+- Encrypt biometric templates at rest and in transit
+- Never store raw fingerprint images
+- Implement strict access controls
+- Follow ISO/IEC 19794 standards for biometric data
+- Comply with GDPR/CCPA for biometric data
+- Maintain audit logs of all captures
+- Implement secure deletion procedures
+- Use HTTPS for all communications
+- Consider data residency requirements
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Hand Not Detected">
+    - Improve lighting conditions
+    - Ensure hand is within the guide frame
+    - Keep hand flat and stable
+    - Clean camera lens
+    - Check camera quality (8MP+ recommended)
+  </Accordion>
+
+  <Accordion title="Poor Quality Captures">
+    - Increase lighting
+    - Keep hand completely still
+    - Ensure fingers are spread slightly
+    - Clean hands (remove moisture/lotion)
+    - Move to optimal distance from camera
+  </Accordion>
+
+  <Accordion title="Capture Timeout">
+    - Increase timeout value
+    - Improve lighting conditions
+    - Ensure stable hand position
+    - Use device with flash capability
+  </Accordion>
+
+  <Accordion title="Blurry Results">
+    - Keep device and hand perfectly still
+    - Use flash if available
+    - Ensure adequate lighting
+    - Clean camera lens
+    - Use higher quality camera device
+  </Accordion>
+</AccordionGroup>
+
+## Quality Metrics
+
+| Quality Score | Rating | Action |
+|---------------|--------|--------|
+| 80-100 | Excellent | Accept |
+| 60-79 | Good | Accept for most use cases |
+| 40-59 | Fair | Consider retry for critical apps |
+| 0-39 | Poor | Reject and retry |
+
+## Related Modules
+
+- [Liveness-3D&I](/modules/liveness-3d-i) - Identy face liveness detection
+- [Liveness-3D](/modules/liveness-3d) - FaceTec liveness detection
+- [Capture-id&R](/modules/capture-id-r) - Document capture

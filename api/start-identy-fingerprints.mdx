@@ -1,0 +1,240 @@
+---
+title: "startIdentyFingerprints()"
+description: "Capture fingerprint biometric data using Identy technology"
+---
+
+## Method Signature
+
+```typescript
+FAD_SDK.startIdentyFingerprints(
+  detectionModes: string[],
+  credentials: IdentyCredentials,
+  configuration?: Configuration
+): Promise<IdentyFingerprintsResponse>
+```
+
+## Description
+
+The `startIdentyFingerprints()` method initiates the Identy fingerprint capture module for capturing fingerprint biometric data. This method can capture multiple fingerprints in various configurations (left hand, right hand, specific fingers, etc.).
+
+## Parameters
+
+<ParamField path="detectionModes" type="string[]" required>
+  Array of fingerprint detection modes specifying which fingers to capture
+  
+  Common detection modes:
+  - `'L4F'` - Left hand 4 fingers (index, middle, ring, pinky)
+  - `'R4F'` - Right hand 4 fingers (index, middle, ring, pinky)
+  - `'LT'` - Left thumb
+  - `'RT'` - Right thumb
+  
+  Example: `['L4F', 'R4F']` to capture all 8 fingers (excluding thumbs)
+</ParamField>
+
+<ParamField path="credentials" type="IdentyCredentials" required>
+  Identy service credentials
+  
+  <Expandable title="properties">
+    <ParamField path="app" type="string" required>
+      Your Identy application identifier
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="configuration" type="Configuration">
+  Optional configuration object for customizing the module's behavior and appearance
+  
+  <Expandable title="properties">
+    <ParamField path="views" type="object">
+      Control which views are displayed
+      - `instructions` - Show/hide instruction screen
+    </ParamField>
+    <ParamField path="customization" type="object">
+      Customize colors, fonts, legends, and styles for the module
+      
+      <Expandable title="customization properties">
+        <ParamField path="moduleCustomization" type="object">
+          Module-specific customization including legends locale
+          - `legends.locale` - Language locale (e.g., 'es', 'en')
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Returns
+
+<ResponseField name="IdentyFingerprintsResponse" type="Promise<object>">
+  A promise that resolves with the Identy fingerprints module response
+  
+  <Expandable title="response properties">
+    <ResponseField name="event" type="string">
+      The event type (e.g., `MODULE_CLOSED` if user closed the module)
+    </ResponseField>
+    <ResponseField name="data" type="object">
+      The captured fingerprint data containing templates, quality scores, and metadata for each captured finger
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Code Example
+
+<CodeGroup>
+```typescript TypeScript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const CREDENTIALS = {
+  app: 'YOUR_IDENTY_APP_ID',
+};
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+const CONFIGURATION = {
+  views: {
+    instructions: true,
+  },
+  customization: {
+    fadCustomization: {
+      colors: {
+        primary: '#0066CC',
+      },
+      buttons: {
+        primary: {
+          backgroundColor: '#0066CC',
+          labelColor: '#ffffff',
+        },
+      },
+    },
+    moduleCustomization: {
+      legends: {
+        locale: 'en',
+      },
+      legendsInstructions: {
+        title: 'Fingerprint Capture',
+        subtitle: 'Place your fingers on the scanner',
+        buttonNext: 'Continue',
+      },
+    },
+  },
+};
+
+async function captureFingerprintsWithIdenty() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  // Capture left and right hand 4 fingers
+  const detectionModes = ['L4F', 'R4F'];
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const moduleResponse = await FAD_SDK.startIdentyFingerprints(
+      detectionModes,
+      CREDENTIALS,
+      CONFIGURATION
+    );
+
+    // Process the results
+    console.log('Fingerprints captured successfully');
+    console.log('Fingerprint data:', JSON.stringify(moduleResponse.data, null, 2));
+
+    // The response contains fingerprint templates and quality scores
+    // for each captured finger
+
+  } catch (error) {
+    if (error.code === FadSDK.Errors.Identy.NO_CREDENTIALS) {
+      console.error('Missing credentials');
+    } else if (error.code === FadSDK.Errors.Identy.TIME_OUT) {
+      console.error('Capture timeout exceeded');
+    } else {
+      console.error('Error:', error);
+    }
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+
+```javascript JavaScript
+const FadSDK = require('@fad-producto/fad-sdk');
+
+const CREDENTIALS = {
+  app: 'YOUR_IDENTY_APP_ID',
+};
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+const CONFIGURATION = {
+  views: {
+    instructions: true,
+  },
+  customization: {
+    moduleCustomization: {
+      legends: {
+        locale: 'en',
+      },
+    },
+  },
+};
+
+async function captureFingerprintsWithIdenty() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const detectionModes = ['L4F', 'R4F'];
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const moduleResponse = await FAD_SDK.startIdentyFingerprints(
+      detectionModes,
+      CREDENTIALS,
+      CONFIGURATION
+    );
+
+    console.log('Fingerprints captured successfully');
+    console.log(moduleResponse.data);
+
+  } catch (error) {
+    console.error('Error:', error);
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+</CodeGroup>
+
+## Detection Modes
+
+The following detection modes are commonly supported:
+
+| Mode | Description |
+|------|-------------|
+| `L4F` | Left hand 4 fingers (index, middle, ring, pinky) |
+| `R4F` | Right hand 4 fingers (index, middle, ring, pinky) |
+| `LT` | Left thumb |
+| `RT` | Right thumb |
+
+You can combine multiple modes in the array to capture different sets of fingerprints in sequence.
+
+## Error Handling
+
+The method may throw errors that can be identified using `FadSDK.Errors.Identy`:
+
+- `NO_CREDENTIALS` - Missing credentials
+- `TIME_OUT` - Capture timeout exceeded
+
+<Note>
+  Fingerprint capture requires specialized hardware (fingerprint scanner) connected to the device. Ensure the scanner is properly connected and configured before using this module.
+</Note>
+
+<Note>
+  Always call `FAD_SDK.end()` in a `finally` block to properly clean up resources after the module completes or fails.
+</Note>
+
+## Related Methods
+
+- [startIdentyFace()](/api/start-identy-face) - Face capture with Identy technology
+- [startFacetec()](/api/start-facetec) - 3D liveness detection with FaceTec

@@ -1,0 +1,271 @@
+---
+title: 'Capture-id&R Module'
+description: 'Document capture module integrated with Regula Document Reader for advanced ID verification'
+---
+
+## Overview
+
+The Capture-id&R module provides document capture capabilities using Regula's Document Reader SDK. This module enables high-quality ID capture with advanced validation features including OCR data extraction, face photo extraction, and document authenticity checks.
+
+## Key Features
+
+- **Multiple Capture Modes**: Camera snapshot or document reader
+- **OCR Data Extraction**: Automatically extract text data from ID documents
+- **Face Photo Extraction**: Capture the portrait photo from the ID
+- **Quality Validation**: Built-in checks for sharpness, glare, and document quality
+- **Multi-side Capture**: Support for front and back document capture
+- **Customizable UI**: Fully customizable legends, colors, and styles
+
+## Hardware Requirements
+
+<Warning>
+  This module requires valid Regula credentials including license key and API base path.
+</Warning>
+
+- Modern web browser with camera access
+- Device camera (mobile or desktop)
+- Stable internet connection for API communication
+- HTTPS protocol (required for camera access)
+
+## Installation
+
+The Capture-id&R module is included in the FAD SDK package:
+
+```bash
+npm install @fad-producto/fad-sdk
+```
+
+## Implementation
+
+<Steps>
+  <Step title="Import SDK and Configuration">
+    Import the FAD SDK and set up your Regula credentials:
+
+    ```typescript
+    import FadSDK from '@fad-producto/fad-sdk';
+
+    const CREDENTIALS = {
+      license: 'YOUR_REGULA_LICENSE_KEY',
+      apiBasePath: 'YOUR_REGULA_API_BASE_PATH'
+    };
+
+    const TOKEN = 'YOUR_FAD_TOKEN';
+    ```
+  </Step>
+
+  <Step title="Configure Module Options">
+    Set up the module configuration with custom legends and settings:
+
+    ```typescript
+    const CONFIGURATION = {
+      views: {
+        instructions: true,
+        preview: true,
+      },
+      disableDesktopView: false,
+      capture: {
+        cameraSnapshot: {
+          changeCameraButton: false,
+          closeButton: false,
+        },
+        documentReader: {
+          changeCameraButton: false,
+          closeButton: false,
+          captureButton: false,
+          timeout: 60000,
+        },
+      },
+      idValidations: {
+        cardMatch: false,
+      },
+      customization: {
+        moduleCustomization: {
+          legends: {
+            cameraSnapshot: {
+              front: {
+                instruction: 'Captura el frente de tu identificación',
+              },
+              back: {
+                instruction: 'Captura el reverso de tu identificación',
+              },
+            },
+          },
+        },
+      },
+    };
+    ```
+  </Step>
+
+  <Step title="Initialize SDK and Start Module">
+    Create the SDK instance and start the Regula capture process:
+
+    ```typescript
+    async function initProcess() {
+      const options = {
+        environment: FadSDK.getFadEnvironments().UATHA
+      };
+
+      const FAD_SDK = new FadSDK(TOKEN, options);
+      
+      try {
+        const idData = true;  // Enable OCR extraction
+        const idPhoto = true; // Enable face photo extraction
+
+        // Start Regula capture
+        const regulaResponse = await FAD_SDK.startRegula(
+          CREDENTIALS,
+          FadSDK.Constants.Regula.CaptureType.CAMERA_SNAPSHOT,
+          idData,
+          idPhoto,
+          CONFIGURATION
+        );
+
+        // Check if user closed the module
+        if (regulaResponse.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+          console.log('Module closed by user');
+          return;
+        }
+
+        // Process successful capture
+        console.log('Process completed', regulaResponse);
+        
+        // Access captured data
+        const frontImage = regulaResponse.data.id.front;
+        const backImage = regulaResponse.data.id.back;
+        const facePhoto = regulaResponse.data.idPhoto;
+        const ocrData = regulaResponse.data.idData.ocr;
+
+      } catch (ex) {
+        console.error('Process error:', ex);
+        handleError(ex);
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Step>
+</Steps>
+
+## Response Structure
+
+The `startRegula` method returns a response object with the following structure:
+
+```typescript
+{
+  event: string,  // 'PROCESS_COMPLETED' or 'MODULE_CLOSED'
+  data: {
+    id: {
+      front: string,    // Base64 image of front side
+      back?: string     // Base64 image of back side (if applicable)
+    },
+    idPhoto: string,    // Base64 image of face from ID
+    idData: {
+      ocr: {            // Extracted OCR data
+        firstName: string,
+        lastName: string,
+        documentNumber: string,
+        dateOfBirth: string,
+        expirationDate: string,
+        // ... additional fields based on document type
+      }
+    },
+    documentInstance: object  // Regula validation data
+  }
+}
+```
+
+## Error Handling
+
+Handle common errors using the SDK error constants:
+
+<CodeGroup>
+
+```typescript Camera Permission
+if (ex.code === FadSDK.Errors.Regula.CAMERA_PERMISSION_DENIED) {
+  alert('Camera permission denied. Please enable camera access.');
+}
+```
+
+```typescript ID Photo Not Found
+if (ex.code === FadSDK.Errors.Regula.ID_PHOTO_NOT_FOUND) {
+  alert('Face photo not found in ID. Please retry.');
+}
+```
+
+```typescript OCR Not Found
+if (ex.code === FadSDK.Errors.Regula.OCR_NOT_FOUND) {
+  alert('Could not extract OCR data. Please retry with better lighting.');
+}
+```
+
+</CodeGroup>
+
+## Capture Types
+
+The module supports different capture types:
+
+| Type | Description | Use Case |
+|------|-------------|----------|
+| `CAMERA_SNAPSHOT` | Manual capture with camera | User-controlled capture |
+| `DOCUMENT_READER` | Auto-capture with document detection | Automatic capture when document is detected |
+
+## Configuration Options
+
+<AccordionGroup>
+  <Accordion title="Views Configuration">
+    ```typescript
+    views: {
+      instructions: true,  // Show instruction screen
+      preview: true        // Show preview screen
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Capture Settings">
+    ```typescript
+    capture: {
+      cameraSnapshot: {
+        changeCameraButton: false,  // Show/hide camera switch button
+        closeButton: false          // Show/hide close button
+      },
+      documentReader: {
+        timeout: 60000  // Auto-capture timeout in milliseconds
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Validation Options">
+    ```typescript
+    idValidations: {
+      cardMatch: false  // Validate that front and back belong to same document
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Lighting Conditions" icon="lightbulb">
+    Ensure good lighting conditions to improve OCR accuracy and reduce glare on documents.
+  </Card>
+  
+  <Card title="Document Position" icon="id-card">
+    Guide users to position the document flat and fully within the capture frame.
+  </Card>
+  
+  <Card title="Error Recovery" icon="rotate">
+    Implement clear error messages and allow users to retry capture easily.
+  </Card>
+  
+  <Card title="Preview Validation" icon="check">
+    Enable preview mode to let users verify captured images before proceeding.
+  </Card>
+</CardGroup>
+
+## Related Modules
+
+- [Capture-id&A](/modules/capture-id-a) - Document capture with Acuant
+- [Capture-id](/modules/capture-id) - Legacy document capture module
+- [Liveness-3D](/modules/liveness-3d) - FaceTec liveness detection

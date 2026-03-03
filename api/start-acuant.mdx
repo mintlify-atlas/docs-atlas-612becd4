@@ -1,0 +1,250 @@
+---
+title: "startAcuant()"
+description: "Capture and validate identification documents using Acuant document verification technology"
+---
+
+## Method Signature
+
+```typescript
+FAD_SDK.startAcuant(
+  credentials: AcuantCredentials,
+  idData: boolean,
+  idPhoto: boolean,
+  manualCapture: boolean,
+  configuration?: Configuration
+): Promise<AcuantResponse>
+```
+
+## Description
+
+The `startAcuant()` method initiates the Acuant document verification module for capturing and validating identification documents. This method provides document authentication, OCR data extraction, and photo extraction capabilities.
+
+## Parameters
+
+<ParamField path="credentials" type="AcuantCredentials" required>
+  Acuant service credentials for authentication
+  
+  <Expandable title="properties">
+    <ParamField path="username" type="string" required>
+      Your Acuant username
+    </ParamField>
+    <ParamField path="password" type="string" required>
+      Your Acuant password
+    </ParamField>
+    <ParamField path="subscription" type="string" required>
+      Your Acuant subscription ID
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="idData" type="boolean" required>
+  Whether to extract OCR data from the document
+  
+  - `true` - Extract OCR data from the document
+  - `false` - Skip OCR data extraction
+</ParamField>
+
+<ParamField path="idPhoto" type="boolean" required>
+  Whether to extract the photo from the identification document
+  
+  - `true` - Extract the face photo from the ID
+  - `false` - Skip photo extraction
+</ParamField>
+
+<ParamField path="manualCapture" type="boolean" required>
+  Capture mode selection
+  
+  - `true` - Manual capture mode (user controls when to take the photo)
+  - `false` - Automatic capture mode (captures when document is detected)
+</ParamField>
+
+<ParamField path="configuration" type="Configuration">
+  Optional configuration object for customizing the module's behavior and appearance
+  
+  <Expandable title="properties">
+    <ParamField path="views" type="object">
+      Control which views are displayed
+      - `instructions` - Show/hide instruction screen
+      - `preview` - Show/hide preview screen
+    </ParamField>
+    <ParamField path="customization" type="object">
+      Customize colors, fonts, legends, and styles for the module
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Returns
+
+<ResponseField name="AcuantResponse" type="Promise<object>">
+  A promise that resolves with the Acuant module response
+  
+  <Expandable title="response properties">
+    <ResponseField name="event" type="string">
+      The event type (e.g., `MODULE_CLOSED` if user closed the module)
+    </ResponseField>
+    <ResponseField name="data" type="object">
+      The captured document data
+      
+      <Expandable title="data properties">
+        <ResponseField name="id" type="object">
+          Document images for front and back
+          - `front.image.data` - Front side image (base64 encoded)
+          - `back.image.data` - Back side image (base64 encoded, if applicable)
+        </ResponseField>
+        <ResponseField name="idData" type="object">
+          OCR data extracted from the document (if `idData` was true)
+          - `ocr` - Object containing extracted text fields
+        </ResponseField>
+        <ResponseField name="idPhoto" type="string">
+          Base64 encoded face photo extracted from the ID (if `idPhoto` was true)
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Code Example
+
+<CodeGroup>
+```typescript TypeScript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const CREDENTIALS = {
+  username: 'YOUR_ACUANT_USERNAME',
+  password: 'YOUR_ACUANT_PASSWORD',
+  subscription: 'YOUR_SUBSCRIPTION_ID'
+};
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+const CONFIGURATION = {
+  views: {
+    instructions: true,
+    preview: true,
+  },
+  customization: {
+    fadCustomization: {
+      colors: {
+        primary: '#0066CC',
+      },
+      buttons: {
+        primary: {
+          backgroundColor: '#0066CC',
+          labelColor: '#ffffff',
+        },
+      },
+    },
+  },
+};
+
+async function captureWithAcuant() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const idData = true;        // Extract OCR data
+    const idPhoto = true;       // Extract face photo
+    const manualCapture = true; // Manual capture mode
+
+    const moduleResponse = await FAD_SDK.startAcuant(
+      CREDENTIALS,
+      idData,
+      idPhoto,
+      manualCapture,
+      CONFIGURATION
+    );
+
+    // Process the results
+    console.log('Front image:', moduleResponse.data.id.front.image.data);
+    
+    if (moduleResponse.data.id?.back?.image?.data) {
+      console.log('Back image:', moduleResponse.data.id.back.image.data);
+    }
+    
+    console.log('Face photo:', moduleResponse.data.idPhoto);
+    console.log('OCR data:', moduleResponse.data.idData.ocr);
+
+  } catch (error) {
+    if (error.code === FadSDK.Errors.Acuant.UNSUPPORTED_CAMERA) {
+      console.error('Camera not supported');
+    } else if (error.code === FadSDK.Errors.Acuant.FAIL_INITIALIZATION) {
+      console.error('Failed to initialize Acuant');
+    } else if (error.code === FadSDK.Errors.Acuant.FAIL_GET_OCR) {
+      console.error('Failed to get OCR data');
+    } else if (error.code === FadSDK.Errors.Acuant.FAIL_GET_FACE_IMAGE) {
+      console.error('Failed to extract face image');
+    } else {
+      console.error('Error:', error);
+    }
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+
+```javascript JavaScript
+const FadSDK = require('@fad-producto/fad-sdk');
+
+const CREDENTIALS = {
+  username: 'YOUR_ACUANT_USERNAME',
+  password: 'YOUR_ACUANT_PASSWORD',
+  subscription: 'YOUR_SUBSCRIPTION_ID'
+};
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+async function captureWithAcuant() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const idData = true;
+    const idPhoto = true;
+    const manualCapture = true;
+
+    const moduleResponse = await FAD_SDK.startAcuant(
+      CREDENTIALS,
+      idData,
+      idPhoto,
+      manualCapture
+    );
+
+    console.log('Document captured successfully');
+    console.log(moduleResponse.data);
+
+  } catch (error) {
+    console.error('Error:', error);
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+</CodeGroup>
+
+## Error Handling
+
+The method may throw errors that can be identified using `FadSDK.Errors.Acuant`:
+
+- `UNSUPPORTED_CAMERA` - Camera is not supported on this device
+- `FAIL_INITIALIZATION` - Failed to initialize the Acuant SDK
+- `FAIL_GET_OCR` - Failed to extract OCR data from the document
+- `FAIL_GET_FACE_IMAGE` - Failed to extract face image from the document
+- `FACE_IMAGE_URL_NOT_FOUND` - Face image URL not found in response
+- `FACE_IMAGE_NOT_FOUND` - Face image not found in the document
+
+See the [Acuant Error Codes](/api/errors/acuant) page for a complete list of error codes.
+
+<Note>
+  Always call `FAD_SDK.end()` in a `finally` block to properly clean up resources after the module completes or fails.
+</Note>
+
+## Related Methods
+
+- [startRegula()](/api/start-regula) - Alternative document capture using Regula technology
+- [startCaptureId()](/api/start-capture-id) - Basic document capture without advanced validation

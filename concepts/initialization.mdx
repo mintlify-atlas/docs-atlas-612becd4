@@ -1,0 +1,229 @@
+---
+title: 'SDK Initialization'
+description: 'Learn how to initialize the FAD SDK with the FadSDK constructor, authentication token, and configuration options'
+---
+
+## Overview
+
+The FAD SDK must be initialized before you can use any of its modules. Initialization involves creating an instance of the `FadSDK` class with your authentication token and optional configuration settings.
+
+## Basic Initialization
+
+The simplest way to initialize the SDK is by providing your authentication token:
+
+<CodeGroup>
+
+```javascript JavaScript
+import FadSDK from './fad-sdk.min.js';
+
+const TOKEN = 'your-authentication-token';
+const FAD_SDK = new FadSDK(TOKEN);
+```
+
+```typescript TypeScript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const TOKEN = 'your-authentication-token';
+const FAD_SDK = new FadSDK(TOKEN);
+```
+
+```typescript npm
+import FadSDK from '@fad-producto/fad-sdk';
+
+const TOKEN = 'your-authentication-token';
+const FAD_SDK = new FadSDK(TOKEN);
+```
+
+</CodeGroup>
+
+<Note>
+  For Vanilla JS implementations, remember to specify the script type as `module` in your HTML:
+  
+  ```html
+  <script src="index.js" type="module"></script>
+  ```
+</Note>
+
+## Initialization with Options
+
+You can customize the SDK behavior by passing an options object as the second parameter:
+
+```javascript
+const options = {
+  environment: FadSDK.getFadEnvironments().UATHA
+};
+
+const FAD_SDK = new FadSDK(TOKEN, options);
+```
+
+## Constructor Parameters
+
+<ParamField path="token" type="string" required>
+  Your FAD SDK authentication token. This token is required to authenticate your application with the FAD services.
+</ParamField>
+
+<ParamField path="options" type="object">
+  Configuration options for the SDK instance.
+  
+  <ParamField path="environment" type="string">
+    The FAD environment to connect to. Use `FadSDK.getFadEnvironments()` to get available environments.
+    
+    Available environments:
+    - `UATHA` - UAT High Availability environment
+    - Other environments (see [Environments](/concepts/environments) for full list)
+  </ParamField>
+</ParamField>
+
+## Complete Initialization Example
+
+Here's a complete example showing initialization with all recommended practices:
+
+<CodeGroup>
+
+```javascript Capture-id&R Example
+import FadSDK from '@fad-producto/fad-sdk';
+
+const TOKEN = 'your-authentication-token';
+
+async function initProcess() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const CREDENTIALS = {
+      license: 'your-regula-license',
+      apiBasePath: 'your-api-base-path'
+    };
+    
+    const idData = true;  // Include OCR data
+    const idPhoto = true; // Include face photo from ID
+    
+    const response = await FAD_SDK.startRegula(
+      CREDENTIALS,
+      FadSDK.Constants.Regula.CaptureType.CAMERA_SNAPSHOT,
+      idData,
+      idPhoto
+    );
+    
+    console.log('Process completed:', response);
+  } catch (error) {
+    console.error('Process failed:', error);
+  } finally {
+    FAD_SDK.end();
+  }
+}
+
+initProcess();
+```
+
+```javascript Liveness-3D Example
+import FadSDK from '@fad-producto/fad-sdk';
+
+const TOKEN = 'your-authentication-token';
+
+async function initProcess() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const CREDENTIALS = {
+      deviceKeyIdentifier: 'your-device-key',
+      baseURL: '',
+      publicFaceScanEncryptionKey: '-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----',
+      productionKeyText: {
+        domains: 'your-domains',
+        expiryDate: 'YYYY-MM-DD',
+        key: 'your-key'
+      }
+    };
+    
+    const response = await FAD_SDK.startFacetec(CREDENTIALS);
+    console.log('Liveness check completed:', response);
+  } catch (error) {
+    console.error('Liveness check failed:', error);
+  } finally {
+    FAD_SDK.end();
+  }
+}
+
+initProcess();
+```
+
+</CodeGroup>
+
+## SDK Version
+
+You can check the SDK version using the static `version` property:
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+console.log(`SDK Version: v${FadSDK.version}`);
+```
+
+## Cleanup
+
+Always call the `end()` method when you're done with the SDK to properly clean up resources:
+
+```javascript
+finally {
+  FAD_SDK.end();
+}
+```
+
+<Warning>
+  Failing to call `end()` may result in memory leaks or resources not being properly released. Always use a `finally` block to ensure cleanup happens even if errors occur.
+</Warning>
+
+## Installation Methods
+
+<Tabs>
+  <Tab title="npm">
+    Install the SDK via npm:
+    
+    ```bash
+    npm install @fad-producto/fad-sdk
+    ```
+    
+    Then import it in your project:
+    
+    ```javascript
+    import FadSDK from '@fad-producto/fad-sdk';
+    ```
+  </Tab>
+  
+  <Tab title="Direct JS File">
+    Download the `fad-sdk.min.js` file and add it to your project's public resources directory.
+    
+    ```javascript
+    import FadSDK from './fad-sdk.min.js';
+    ```
+    
+    <Note>
+      The SDK files must be accessible in the public directory of your hosted application.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Available Modules" icon="grid" href="/concepts/modules">
+    Explore the different modules available in the FAD SDK
+  </Card>
+  <Card title="Error Handling" icon="triangle-exclamation" href="/concepts/error-handling">
+    Learn how to handle errors and exceptions
+  </Card>
+  <Card title="Environments" icon="server" href="/concepts/environments">
+    Configure different environments for your SDK
+  </Card>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get started with a complete example
+  </Card>
+</CardGroup>

@@ -1,0 +1,239 @@
+---
+title: "startIdentyFace()"
+description: "Capture facial biometric data using Identy technology"
+---
+
+## Method Signature
+
+```typescript
+FAD_SDK.startIdentyFace(
+  credentials: IdentyCredentials,
+  configuration?: Configuration
+): Promise<IdentyFaceResponse>
+```
+
+## Description
+
+The `startIdentyFace()` method initiates the Identy face capture module for capturing high-quality facial biometric data. This method captures face templates suitable for biometric verification and authentication.
+
+## Parameters
+
+<ParamField path="credentials" type="IdentyCredentials" required>
+  Identy service credentials
+  
+  <Expandable title="properties">
+    <ParamField path="app" type="string" required>
+      Your Identy application identifier
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="configuration" type="Configuration">
+  Optional configuration object for customizing the module's behavior and appearance
+  
+  <Expandable title="properties">
+    <ParamField path="views" type="object">
+      Control which views are displayed
+      - `instructions` - Show/hide instruction screen
+    </ParamField>
+    <ParamField path="customization" type="object">
+      Customize colors, fonts, legends, and styles for the module
+      
+      <Expandable title="customization properties">
+        <ParamField path="moduleCustomization" type="object">
+          Module-specific customization including legends locale and other settings
+          - `legends.locale` - Language locale (e.g., 'es', 'en')
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Returns
+
+<ResponseField name="IdentyFaceResponse" type="Promise<object>">
+  A promise that resolves with the Identy face module response
+  
+  <Expandable title="response properties">
+    <ResponseField name="event" type="string">
+      The event type (e.g., `MODULE_CLOSED` if user closed the module)
+    </ResponseField>
+    <ResponseField name="data" type="object">
+      The captured face data
+      
+      <Expandable title="data properties">
+        <ResponseField name="templates" type="object">
+          Face templates in various formats
+          - `JPEG` - JPEG image template (base64 encoded)
+          - Other format templates as configured
+        </ResponseField>
+        <ResponseField name="quality" type="number">
+          Quality score of the captured face image
+        </ResponseField>
+        <ResponseField name="resolution" type="string">
+          Resolution of the captured image
+        </ResponseField>
+        <ResponseField name="capture_date" type="string">
+          Timestamp of when the capture occurred
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Code Example
+
+<CodeGroup>
+```typescript TypeScript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const CREDENTIALS = {
+  app: 'YOUR_IDENTY_APP_ID',
+};
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+const CONFIGURATION = {
+  views: {
+    instructions: true,
+  },
+  customization: {
+    fadCustomization: {
+      colors: {
+        primary: '#0066CC',
+      },
+      buttons: {
+        primary: {
+          backgroundColor: '#0066CC',
+          labelColor: '#ffffff',
+        },
+      },
+    },
+    moduleCustomization: {
+      legends: {
+        locale: 'en',
+      },
+      legendsInstructions: {
+        title: 'Face Capture',
+        subtitle: 'Position your face in the guide',
+        buttonNext: 'Continue',
+      },
+    },
+  },
+};
+
+async function captureFaceWithIdenty() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const moduleResponse = await FAD_SDK.startIdentyFace(
+      CREDENTIALS,
+      CONFIGURATION
+    );
+
+    // Process the results
+    console.log('Face captured successfully');
+    
+    const faceImage = moduleResponse.data.templates.JPEG;
+    const dataInfo = {
+      quality: moduleResponse.data.quality,
+      resolution: moduleResponse.data.resolution,
+      captureDate: moduleResponse.data.capture_date
+    };
+    
+    console.log('Face image:', 'data:image/png;base64,' + faceImage);
+    console.log('Capture info:', dataInfo);
+
+    // Display in HTML elements
+    // document.getElementById('image-id').src = 'data:image/png;base64,' + faceImage;
+    // document.getElementById('info').textContent = JSON.stringify(dataInfo, null, 2);
+
+  } catch (error) {
+    if (error.code === FadSDK.Errors.IdentyFace.NO_MODEL_URL) {
+      console.error('Missing credentials or model URL');
+    } else if (error.code === FadSDK.Errors.IdentyFace.ERROR_BROWSER_VERSION_NOT_SUPPORTED) {
+      console.error('Browser version not supported');
+    } else if (error.code === FadSDK.Errors.IdentyFace.TIMEOUT) {
+      console.error('Capture timeout exceeded');
+    } else {
+      console.error('Error:', error);
+    }
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+
+```javascript JavaScript
+const FadSDK = require('@fad-producto/fad-sdk');
+
+const CREDENTIALS = {
+  app: 'YOUR_IDENTY_APP_ID',
+};
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+const CONFIGURATION = {
+  views: {
+    instructions: true,
+  },
+  customization: {
+    moduleCustomization: {
+      legends: {
+        locale: 'en',
+      },
+    },
+  },
+};
+
+async function captureFaceWithIdenty() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const moduleResponse = await FAD_SDK.startIdentyFace(
+      CREDENTIALS,
+      CONFIGURATION
+    );
+
+    console.log('Face captured successfully');
+    console.log('Quality:', moduleResponse.data.quality);
+    console.log('Resolution:', moduleResponse.data.resolution);
+
+  } catch (error) {
+    console.error('Error:', error);
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+</CodeGroup>
+
+## Error Handling
+
+The method may throw errors that can be identified using `FadSDK.Errors.IdentyFace`:
+
+- `NO_MODEL_URL` - Missing credentials or model URL
+- `ERROR_BROWSER_VERSION_NOT_SUPPORTED` - Browser version is not supported
+- `TIMEOUT` - Capture timeout exceeded
+
+<Note>
+  The Identy face capture module requires camera permissions and a supported browser version.
+</Note>
+
+<Note>
+  Always call `FAD_SDK.end()` in a `finally` block to properly clean up resources after the module completes or fails.
+</Note>
+
+## Related Methods
+
+- [startFacetec()](/api/start-facetec) - 3D liveness detection with FaceTec
+- [startLivenessToc()](/api/start-liveness-toc) - Liveness detection with TOC
+- [startIdentyFingerprints()](/api/start-identy-fingerprints) - Fingerprint capture with Identy

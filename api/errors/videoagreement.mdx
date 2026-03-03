@@ -1,0 +1,403 @@
+---
+title: 'Videoagreement Error Codes'
+description: 'Error codes returned by the Videoagreement module'
+---
+
+# Videoagreement Error Codes
+
+The Videoagreement module captures video recordings of users reading and agreeing to terms or statements. When errors occur, they are thrown as `ResponseError` objects with specific error codes.
+
+## Error Structure
+
+All errors follow the `ResponseError` structure:
+
+```typescript
+interface ResponseError {
+  code: string;        // Error code constant
+  message: string;     // Human-readable error message
+  details?: any;       // Optional additional error details
+}
+```
+
+## Error Codes
+
+### NOT_ACCEPT_CAMERA_PERMISSION
+
+Thrown when the user denies camera permissions or camera access is not available.
+
+**Code:** `FadSDK.Errors.Videoagreement.NOT_ACCEPT_CAMERA_PERMISSION`
+
+**When it occurs:**
+- User explicitly denies camera permission
+- Camera permissions blocked by browser or system settings
+- Camera is already in use by another application
+- Camera hardware is not available or malfunctioning
+- Browser doesn't support camera access (missing MediaDevices API)
+
+**How to handle:**
+
+```typescript
+try {
+  const LEGEND = 'I, [Name], with date of birth [DOB], hereby declare that the information provided is true and accurate.';
+  
+  const videoagreementResponse = await FAD_SDK.startVideoagreement(
+    LEGEND,
+    CONFIGURATION
+  );
+
+  if (videoagreementResponse.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+    console.log('Module closed by user');
+    return;
+  }
+
+  // Process video agreement
+  const videoUrl = URL.createObjectURL(videoagreementResponse.data.video);
+  console.log('Video agreement captured:', videoUrl);
+  
+} catch (ex) {
+  if (ex.code === FadSDK.Errors.Videoagreement.NOT_ACCEPT_CAMERA_PERMISSION) {
+    alert('Camera permission is required to record your agreement. Please enable camera access.');
+    // Provide instructions for enabling camera
+  }
+}
+```
+
+<Warning>
+  The Videoagreement module requires camera access to record the user reading the agreement. Without camera permissions, the module cannot function.
+</Warning>
+
+## Complete Error Handling Example
+
+<CodeGroup>
+
+```typescript TypeScript
+import FadSDK from '@fad-producto/fad-sdk';
+
+async function recordVideoAgreement() {
+  const FAD_SDK = new FadSDK(TOKEN, {
+    environment: FadSDK.getFadEnvironments().UATHA
+  });
+
+  try {
+    // Define the agreement text the user will read
+    const LEGEND = `
+      I, [Full Name], with date of birth [DOB], 
+      with ID number [ID_NUMBER] declare that I am [Marital Status], 
+      with monthly income of $[Amount], 
+      I [do/do not] own a home, 
+      I [do/do not] currently have credit cards, 
+      and I acknowledge that the information I have provided is true and accurate.
+    `;
+
+    const videoagreementResponse = await FAD_SDK.startVideoagreement(
+      LEGEND,
+      CONFIGURATION
+    );
+
+    // Check if user closed the module
+    if (videoagreementResponse.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+      console.log('User closed the video agreement module');
+      return;
+    }
+
+    // Process successful video agreement capture
+    console.log('Video agreement captured successfully');
+
+    // Create URL for video playback
+    const videoUrl = URL.createObjectURL(videoagreementResponse.data.video);
+
+    // Display video
+    const videoElement = document.getElementById('video-id') as HTMLVideoElement;
+    const downloadLink = document.getElementById('download-link') as HTMLAnchorElement;
+
+    videoElement.src = videoUrl;
+    downloadLink.href = videoUrl;
+    downloadLink.download = 'video-agreement.webm';
+
+    console.log('Video agreement ready for playback');
+
+  } catch (ex) {
+    console.error('Videoagreement error:', ex);
+
+    if (ex.code === FadSDK.Errors.Videoagreement.NOT_ACCEPT_CAMERA_PERMISSION) {
+      alert('Camera access is required to record your agreement. Please enable camera permissions and try again.');
+      // Show instructions for enabling camera
+      showCameraPermissionInstructions();
+    } else {
+      // Handle unexpected errors
+      console.error('Unexpected error:', ex);
+      alert(`An error occurred: ${ex.message}`);
+    }
+  } finally {
+    FAD_SDK.end();
+  }
+}
+
+function showCameraPermissionInstructions() {
+  const instructions = `
+    To enable camera access:
+    1. Click the camera icon in your browser's address bar
+    2. Select 'Allow' for camera access
+    3. Reload the page and try again
+  `;
+  console.log(instructions);
+}
+```
+
+```javascript JavaScript
+import FadSDK from '../web-sdk/fad-sdk.min.js';
+
+async function recordVideoAgreement() {
+  const FAD_SDK = new FadSDK(TOKEN, {
+    environment: FadSDK.getFadEnvironments().UATHA
+  });
+
+  try {
+    const LEGEND = 'I, [Full Name], with date of birth [DOB], with ID number [ID_NUMBER] declare that I am [Marital Status], with monthly income of $[Amount], I [do/do not] own property, I [do/do not] currently have credit cards, and I acknowledge that the information I have provided is true and accurate';
+    
+    const videoagreementResponse = await FAD_SDK.startVideoagreement(
+      LEGEND,
+      CONFIGURATION
+    );
+
+    if (videoagreementResponse.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+      alert('Module closed by the user');
+      return;
+    }
+
+    console.log('Process completed');
+    console.log(videoagreementResponse);
+
+    const videoUrl = URL.createObjectURL(videoagreementResponse.data.video);
+
+    const containerResult = document.getElementById('container-result');
+    const videoId = document.getElementById('video-id');
+    const downloadAnchor = document.getElementById('download-anchor');
+
+    containerResult.style.display = 'flex';
+    videoId.src = videoUrl;
+    downloadAnchor.href = videoUrl;
+
+  } catch (ex) {
+    if (ex.code === FadSDK.Errors.Videoagreement.NOT_ACCEPT_CAMERA_PERMISSION) {
+      alert('Camera not supported or permission denied, try on another device');
+    } else {
+      alert(JSON.stringify(ex));
+    }
+    console.log(ex);
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+
+</CodeGroup>
+
+## Response Data Structure
+
+When successful, the Videoagreement module returns:
+
+```typescript
+interface VideoagreementResponse {
+  data: {
+    video: Blob;           // Video recording of user reading the agreement
+    duration?: number;     // Duration of the recording in seconds
+    timestamp?: string;    // ISO timestamp of when recording was completed
+  };
+  event: string;           // Event type (PROCESS_COMPLETED, MODULE_CLOSED)
+}
+```
+
+## Legend Text Guidelines
+
+The legend (agreement text) should be:
+
+<CardGroup cols={2}>
+  <Card title="Clear & Concise" icon="align-left">
+    Use simple language that's easy to read aloud
+  </Card>
+  <Card title="Appropriately Sized" icon="text-size">
+    Not too long - user should be able to read it in 30-60 seconds
+  </Card>
+  <Card title="Well Formatted" icon="lines-leaning">
+    Break into readable segments with proper punctuation
+  </Card>
+  <Card title="Personalized" icon="user">
+    Include placeholders for user-specific information
+  </Card>
+</CardGroup>
+
+## Camera Permission Flow
+
+<Steps>
+  <Step title="Request Permission">
+    When `startVideoagreement()` is called, the browser prompts for camera access.
+  </Step>
+  
+  <Step title="User Decision">
+    User either grants or denies camera permission.
+  </Step>
+  
+  <Step title="Permission Granted">
+    Module displays the legend text and begins recording when user is ready.
+  </Step>
+  
+  <Step title="Permission Denied">
+    `NOT_ACCEPT_CAMERA_PERMISSION` error is thrown if denied.
+  </Step>
+</Steps>
+
+## Error Recovery Strategies
+
+<AccordionGroup>
+  <Accordion title="Pre-flight Camera Check">
+    Check camera permissions before starting the module:
+
+    ```typescript
+    async function checkCameraAccess(): Promise<boolean> {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          video: true, 
+          audio: false 
+        });
+        
+        // Stop all tracks immediately
+        stream.getTracks().forEach(track => track.stop());
+        
+        return true;
+      } catch (error) {
+        console.error('Camera access check failed:', error);
+        return false;
+      }
+    }
+
+    async function initVideoAgreement() {
+      const hasCamera = await checkCameraAccess();
+      
+      if (!hasCamera) {
+        alert('Please enable camera access to record your agreement');
+        showCameraPermissionInstructions();
+        return;
+      }
+      
+      // Proceed with video agreement
+      await recordVideoAgreement();
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Browser-Specific Instructions">
+    Provide platform-specific guidance:
+
+    ```typescript
+    function getCameraInstructions(): string {
+      const userAgent = navigator.userAgent.toLowerCase();
+      
+      if (userAgent.includes('chrome')) {
+        return 'Click the camera icon in the address bar and select "Allow"';
+      } else if (userAgent.includes('firefox')) {
+        return 'Click the permissions icon and enable camera access';
+      } else if (userAgent.includes('safari')) {
+        return 'Go to Safari > Settings > Camera and allow access for this website';
+      } else if (userAgent.includes('edge')) {
+        return 'Click the lock icon in the address bar and enable camera';
+      }
+      
+      return 'Please enable camera permissions in your browser settings';
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Permission State Detection">
+    Query current permission state:
+
+    ```typescript
+    async function getCameraPermissionState(): Promise<PermissionState> {
+      try {
+        const result = await navigator.permissions.query({ 
+          name: 'camera' as PermissionName 
+        });
+        return result.state; // 'granted', 'denied', or 'prompt'
+      } catch (error) {
+        console.error('Permission query not supported:', error);
+        return 'prompt';
+      }
+    }
+
+    async function handleVideoAgreement() {
+      const state = await getCameraPermissionState();
+      
+      if (state === 'denied') {
+        alert('Camera access is blocked. Please update your browser settings.');
+        showCameraPermissionInstructions();
+        return;
+      } else if (state === 'prompt') {
+        // Show explanation before requesting permission
+        showCameraPermissionRationale();
+      }
+      
+      await recordVideoAgreement();
+    }
+
+    function showCameraPermissionRationale() {
+      alert('We need camera access to record you reading the agreement. This ensures the authenticity of your consent.');
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<Card title="Explain Purpose" icon="lightbulb">
+  Before requesting camera access, explain why video recording is necessary for the agreement process.
+</Card>
+
+<Card title="Preview Legend" icon="eye">
+  Show users the legend text before starting the recording so they can prepare.
+</Card>
+
+<Card title="Practice Run" icon="play">
+  Consider offering a practice mode where users can rehearse reading the agreement without recording.
+</Card>
+
+<Card title="Clear Instructions" icon="list-check">
+  Provide step-by-step guidance on how to position themselves and speak clearly during recording.
+</Card>
+
+<Card title="Retry Option" icon="rotate">
+  Always allow users to retry if they're not satisfied with their recording.
+</Card>
+
+## Module Closure Events
+
+The Videoagreement module can be closed by the user at any time:
+
+```typescript
+if (videoagreementResponse.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+  // User cancelled the video agreement process
+  console.log('Video agreement cancelled by user');
+  // Handle cancellation gracefully
+}
+```
+
+<Note>
+  Module closure is not an error condition - it's a normal user action. Handle it gracefully by allowing users to restart or exit the flow.
+</Note>
+
+## Video Storage and Processing
+
+<Warning>
+  Video files can be large. Consider:
+  - Compressing videos before upload
+  - Implementing progress indicators for uploads
+  - Providing video quality options if bandwidth is limited
+  - Setting appropriate timeout values for slow connections
+</Warning>
+
+## Related
+
+- [startVideoagreement() Method](/api/start-videoagreement)
+- [Videoagreement Module](/modules/videoagreement)
+- [Error Handling Guide](/concepts/error-handling)
+- [Best Practices](/guides/best-practices)
+- [Troubleshooting](/guides/troubleshooting)

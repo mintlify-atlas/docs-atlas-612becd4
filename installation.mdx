@@ -1,0 +1,320 @@
+---
+title: "Installation"
+description: "Install FAD SDK in your project using npm or vanilla JavaScript. Get up and running in minutes with your preferred development environment."
+---
+
+# Installing FAD SDK
+
+FAD SDK can be integrated into your project in two ways: as an npm package for modern JavaScript frameworks, or as a standalone JavaScript file for vanilla implementations.
+
+## Prerequisites
+
+Before installing FAD SDK, ensure your environment meets these requirements:
+
+<CardGroup cols={2}>
+  <Card title="Browser Support" icon="browser">
+    Modern browsers with ES6+ support, WebAssembly, and MediaDevices API
+  </Card>
+  <Card title="HTTPS Required" icon="lock">
+    Camera and media permissions require secure context (HTTPS)
+  </Card>
+</CardGroup>
+
+<Note>
+  Camera-based modules require browser support for `getUserMedia` and `WebAssembly`. Video recording modules additionally require `MediaRecorder` API support.
+</Note>
+
+---
+
+## Installation Methods
+
+<Tabs>
+  <Tab title="npm">
+    ### npm Installation
+
+    Install FAD SDK via npm for use with modern JavaScript frameworks and build tools:
+
+    <CodeGroup>
+      ```bash npm
+      npm install @fad-producto/fad-sdk
+      ```
+
+      ```bash yarn
+      yarn add @fad-producto/fad-sdk
+      ```
+
+      ```bash pnpm
+      pnpm add @fad-producto/fad-sdk
+      ```
+    </CodeGroup>
+
+    ### Import the SDK
+
+    After installation, import the `FadSDK` class in your JavaScript or TypeScript file:
+
+    <CodeGroup>
+      ```javascript ES6 / TypeScript
+      import FadSDK from '@fad-producto/fad-sdk';
+
+      // Check SDK version
+      console.log(`FAD SDK version: ${FadSDK.version}`);
+      ```
+
+      ```javascript CommonJS
+      const FadSDK = require('@fad-producto/fad-sdk');
+
+      // Check SDK version
+      console.log(`FAD SDK version: ${FadSDK.version}`);
+      ```
+    </CodeGroup>
+
+    ### TypeScript Support
+
+    FAD SDK includes TypeScript definitions out of the box:
+
+    ```typescript
+    import FadSDK from '@fad-producto/fad-sdk';
+
+    // TypeScript will provide full type checking and autocomplete
+    const sdk = new FadSDK(token, options);
+    ```
+
+    <Tip>
+      Using TypeScript? You'll get full IntelliSense support for all SDK methods, options, and response types.
+    </Tip>
+  </Tab>
+
+  <Tab title="Vanilla JavaScript">
+    ### Vanilla JavaScript Installation
+
+    For projects without a build system, use the standalone JavaScript file:
+
+    <Steps>
+      <Step title="Download the SDK file">
+        Add the `fad-sdk.min.js` file to your project directory.
+
+        ```bash
+        project/
+        ├── web-sdk/
+        │   └── fad-sdk.min.js
+        └── index.html
+        ```
+
+        <Note>
+          Ensure the SDK file is accessible in your application's public resources directory.
+        </Note>
+      </Step>
+
+      <Step title="Import as ES6 module">
+        Import the SDK in your JavaScript file using ES6 module syntax:
+
+        ```javascript
+        import FadSDK from './web-sdk/fad-sdk.min.js';
+
+        // Check SDK version
+        console.log(`FAD SDK version: ${FadSDK.version}`);
+        ```
+      </Step>
+
+      <Step title="Configure your HTML">
+        When importing your script from HTML, you must specify `type="module"`:
+
+        ```html
+        <!DOCTYPE html>
+        <html lang="en">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>FAD SDK App</title>
+          </head>
+          <body>
+            <!-- Your app content -->
+            
+            <!-- Import your script as a module -->
+            <script src="index.js" type="module"></script>
+          </body>
+        </html>
+        ```
+
+        <Warning>
+          The `type="module"` attribute is required when using ES6 imports in vanilla JavaScript. Without it, your imports will fail.
+        </Warning>
+      </Step>
+    </Steps>
+
+    ### Example Project Structure
+
+    ```
+    my-project/
+    ├── web-sdk/
+    │   └── fad-sdk.min.js
+    ├── index.html
+    ├── index.js
+    └── styles.css
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Verify Installation
+
+Confirm that FAD SDK is properly installed by checking the version:
+
+<CodeGroup>
+  ```javascript npm
+  import FadSDK from '@fad-producto/fad-sdk';
+
+  console.log(`FAD SDK v${FadSDK.version}`);
+  // Output: FAD SDK v3.0.0
+  ```
+
+  ```javascript Vanilla JS
+  import FadSDK from './web-sdk/fad-sdk.min.js';
+
+  document.getElementById('version').innerHTML = `v${FadSDK.version}`;
+  // Displays: v3.0.0
+  ```
+</CodeGroup>
+
+---
+
+## Configuration
+
+After installation, you'll need to configure the SDK with your credentials.
+
+### Environment Setup
+
+FAD SDK supports multiple environments:
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+// Get available environments
+const environments = FadSDK.getFadEnvironments();
+
+console.log(environments);
+// Available: UATHA, PRODUCTION, etc.
+```
+
+### Basic Configuration
+
+Create an SDK instance with your token and options:
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const token = 'YOUR_API_TOKEN';
+
+const options = {
+  environment: FadSDK.getFadEnvironments().UATHA
+};
+
+const FAD_SDK = new FadSDK(token, options);
+```
+
+<Note>
+  Replace `'YOUR_API_TOKEN'` with the actual token provided by your FAD SDK administrator.
+</Note>
+
+---
+
+## Module-Specific Dependencies
+
+Some modules require additional configuration or credentials:
+
+<AccordionGroup>
+  <Accordion title="Liveness-3D (FaceTec)">
+    Requires FaceTec credentials:
+    - `deviceKeyIdentifier`
+    - `publicFaceScanEncryptionKey`
+    - `productionKeyText` (domains, expiry date, key)
+    - Optional: `baseURL` for custom endpoints
+  </Accordion>
+
+  <Accordion title="Capture-id&R (Regula)">
+    Requires Regula credentials:
+    - API credentials for document processing
+    - Optional: configuration for capture type and data extraction
+  </Accordion>
+
+  <Accordion title="Capture-id&A (Acuant)">
+    Requires Acuant credentials:
+    - API credentials for document processing
+    - Alert configuration options
+  </Accordion>
+
+  <Accordion title="Signature Module">
+    Requires configuration for:
+    - Video recording settings
+    - Signature pad customization
+    - Face detection parameters
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Browser Compatibility
+
+FAD SDK requires modern browser features:
+
+| Feature | Required For | Browser Support |
+|---------|-------------|----------------|
+| **getUserMedia** | Camera modules | Chrome 53+, Firefox 36+, Safari 11+ |
+| **WebAssembly** | Camera modules | Chrome 57+, Firefox 52+, Safari 11+ |
+| **MediaRecorder** | Video modules | Chrome 47+, Firefox 25+, Safari 14.1+ |
+| **ES6 Modules** | All modules | Chrome 61+, Firefox 60+, Safari 11+ |
+
+<Warning>
+  Camera and microphone access requires HTTPS (secure context) except on `localhost`. Ensure your application is served over HTTPS in production.
+</Warning>
+
+---
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Module import fails in vanilla JS">
+    Ensure your script tag includes `type="module"`:
+    ```html
+    <script src="index.js" type="module"></script>
+    ```
+  </Accordion>
+
+  <Accordion title="Camera permission denied">
+    Verify that:
+    - Your site is served over HTTPS
+    - Browser permissions allow camera access
+    - No other application is using the camera
+  </Accordion>
+
+  <Accordion title="TypeScript errors with npm package">
+    FAD SDK v3.0.0 includes TypeScript definitions. If you encounter issues:
+    ```bash
+    npm install --save-dev @types/node
+    ```
+  </Accordion>
+
+  <Accordion title="Version mismatch or undefined">
+    Clear your node_modules and reinstall:
+    ```bash
+    rm -rf node_modules package-lock.json
+    npm install
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Next Steps
+
+Now that FAD SDK is installed, you're ready to build your first integration:
+
+<CardGroup cols={2}>
+  <Card title="Quick Start Tutorial" icon="rocket" href="/quickstart">
+    Build a complete identity verification flow
+  </Card>
+  <Card title="Module Documentation" icon="book" href="/modules/capture-id-r">
+    Explore individual module capabilities
+  </Card>
+</CardGroup>

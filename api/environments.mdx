@@ -1,0 +1,440 @@
+---
+title: Environments
+description: SDK environment configuration for testing and production deployments
+---
+
+## Overview
+
+The FAD SDK supports multiple environments to separate testing and production workloads. Use the `getFadEnvironments()` method to retrieve available environment values.
+
+## getFadEnvironments()
+
+Static method that returns an object containing all available SDK environments.
+
+```typescript
+static getFadEnvironments(): FadEnvironment
+```
+
+### Return Value
+
+Returns an object with environment constants:
+
+<ResponseField name="UATHA" type="number" default="2">
+  Test/development environment for safe testing without affecting production data
+</ResponseField>
+
+<ResponseField name="PROD" type="number" default="3">
+  Production environment for live applications
+</ResponseField>
+
+## Usage
+
+### Basic Environment Configuration
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const TOKEN = 'your-fad-sdk-token';
+
+// Get available environments
+const environments = FadSDK.getFadEnvironments();
+console.log(environments);
+// Output: { UATHA: 2, PROD: 3 }
+
+// Initialize with UATHA (test) environment
+const options = {
+  environment: FadSDK.getFadEnvironments().UATHA
+};
+
+const FAD_SDK = new FadSDK(TOKEN, options);
+```
+
+### Environment Selection
+
+<Tabs>
+  <Tab title="UATHA (Test)">
+    Use the UATHA environment for development and testing.
+    
+    ```javascript
+    const options = {
+      environment: FadSDK.getFadEnvironments().UATHA
+    };
+    
+    const FAD_SDK = new FadSDK(TOKEN, options);
+    ```
+    
+    **When to use UATHA:**
+    - Development and testing
+    - Integration testing
+    - QA validation
+    - Demos and proof of concepts
+    - Training and onboarding
+  </Tab>
+  
+  <Tab title="PROD (Production)">
+    Use the PROD environment for live production applications.
+    
+    ```javascript
+    const options = {
+      environment: FadSDK.getFadEnvironments().PROD
+    };
+    
+    const FAD_SDK = new FadSDK(TOKEN, options);
+    ```
+    
+    **When to use PROD:**
+    - Live production applications
+    - Real user data processing
+    - Production deployments
+    
+    <Warning>
+      Ensure thorough testing in UATHA before deploying to PROD.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Environment Values
+
+### UATHA
+
+<ParamField path="UATHA" type="number" default="2">
+  The test/development environment.
+  
+  **Characteristics:**
+  - Safe for testing and development
+  - Isolated from production data
+  - May have different rate limits
+  - Used for integration testing
+  
+  **Base URL:** Points to FAD's testing infrastructure
+</ParamField>
+
+**Example:**
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const FAD_SDK = new FadSDK(TOKEN, {
+  environment: FadSDK.getFadEnvironments().UATHA
+});
+
+try {
+  const response = await FAD_SDK.startRegula(
+    credentials,
+    FadSDK.Constants.Regula.CaptureType.DOCUMENT_READER,
+    true,
+    true,
+    configuration
+  );
+  console.log('Test response:', response);
+} finally {
+  FAD_SDK.end();
+}
+```
+
+### PROD
+
+<ParamField path="PROD" type="number" default="3">
+  The production environment.
+  
+  **Characteristics:**
+  - Live production infrastructure
+  - Real user data processing
+  - Production rate limits and quotas
+  - Subject to SLA guarantees
+  
+  **Base URL:** Points to FAD's production infrastructure
+</ParamField>
+
+**Example:**
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const FAD_SDK = new FadSDK(TOKEN, {
+  environment: FadSDK.getFadEnvironments().PROD
+});
+
+try {
+  const response = await FAD_SDK.startFacetec(
+    credentials,
+    configuration
+  );
+  console.log('Production response:', response);
+} finally {
+  FAD_SDK.end();
+}
+```
+
+## Environment-Based Configuration
+
+### Dynamic Environment Selection
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+// Determine environment based on your app's configuration
+const isProduction = process.env.NODE_ENV === 'production';
+
+const options = {
+  environment: isProduction 
+    ? FadSDK.getFadEnvironments().PROD 
+    : FadSDK.getFadEnvironments().UATHA
+};
+
+const FAD_SDK = new FadSDK(TOKEN, options);
+console.log(`SDK initialized in ${isProduction ? 'PROD' : 'UATHA'} mode`);
+```
+
+### Environment Configuration Object
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const CONFIG = {
+  development: {
+    environment: FadSDK.getFadEnvironments().UATHA,
+    debug: true,
+    verbose: true
+  },
+  staging: {
+    environment: FadSDK.getFadEnvironments().UATHA,
+    debug: true,
+    verbose: false
+  },
+  production: {
+    environment: FadSDK.getFadEnvironments().PROD,
+    debug: false,
+    verbose: false
+  }
+};
+
+const currentEnv = process.env.APP_ENV || 'development';
+const config = CONFIG[currentEnv];
+
+const FAD_SDK = new FadSDK(TOKEN, config);
+```
+
+## Custom Base URLs
+
+You can override the default environment URLs by providing a custom `baseUrl` in the options:
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const options = {
+  environment: FadSDK.getFadEnvironments().PROD,
+  
+  // Override with custom URLs
+  baseUrl: {
+    iframeUrl: 'https://custom-iframe.yourdomain.com',
+    fadWebUrl: 'https://custom-web.yourdomain.com',
+    biometricsByStepsUrl: 'https://custom-biometrics.yourdomain.com'
+  }
+};
+
+const FAD_SDK = new FadSDK(TOKEN, options);
+```
+
+<Note>
+  Custom base URLs override the default environment URLs. Ensure your custom URLs point to valid FAD SDK endpoints.
+</Note>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Always test in UATHA first">
+    Before deploying any changes to production, thoroughly test all functionality in the UATHA environment.
+    
+    ```javascript
+    // Development/Staging
+    const devOptions = {
+      environment: FadSDK.getFadEnvironments().UATHA
+    };
+    
+    // Only after successful testing
+    const prodOptions = {
+      environment: FadSDK.getFadEnvironments().PROD
+    };
+    ```
+  </Accordion>
+  
+  <Accordion title="Use environment variables">
+    Store environment configuration in environment variables rather than hardcoding.
+    
+    ```javascript
+    // .env.development
+    FAD_ENVIRONMENT=UATHA
+    FAD_TOKEN=dev-token
+    
+    // .env.production
+    FAD_ENVIRONMENT=PROD
+    FAD_TOKEN=prod-token
+    ```
+    
+    ```javascript
+    // Application code
+    const envMap = {
+      'UATHA': FadSDK.getFadEnvironments().UATHA,
+      'PROD': FadSDK.getFadEnvironments().PROD
+    };
+    
+    const options = {
+      environment: envMap[process.env.FAD_ENVIRONMENT] || FadSDK.getFadEnvironments().UATHA
+    };
+    
+    const FAD_SDK = new FadSDK(process.env.FAD_TOKEN, options);
+    ```
+  </Accordion>
+  
+  <Accordion title="Separate credentials per environment">
+    Use different tokens and credentials for each environment.
+    
+    ```javascript
+    const credentials = {
+      UATHA: {
+        token: process.env.FAD_TOKEN_UATHA,
+        license: process.env.LICENSE_KEY_UATHA
+      },
+      PROD: {
+        token: process.env.FAD_TOKEN_PROD,
+        license: process.env.LICENSE_KEY_PROD
+      }
+    };
+    
+    const env = process.env.NODE_ENV === 'production' ? 'PROD' : 'UATHA';
+    const config = credentials[env];
+    
+    const FAD_SDK = new FadSDK(config.token, {
+      environment: FadSDK.getFadEnvironments()[env]
+    });
+    ```
+  </Accordion>
+  
+  <Accordion title="Log environment information">
+    Log which environment is being used to help with debugging and monitoring.
+    
+    ```javascript
+    const environments = FadSDK.getFadEnvironments();
+    const selectedEnv = environments.PROD;
+    
+    console.log('FAD SDK Initialization:', {
+      environment: selectedEnv === environments.PROD ? 'PROD' : 'UATHA',
+      version: FadSDK.version,
+      timestamp: new Date().toISOString()
+    });
+    
+    const FAD_SDK = new FadSDK(TOKEN, {
+      environment: selectedEnv
+    });
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Environment Comparison
+
+<table>
+  <thead>
+    <tr>
+      <th>Feature</th>
+      <th>UATHA (Test)</th>
+      <th>PROD (Production)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Purpose</td>
+      <td>Development & Testing</td>
+      <td>Live Production</td>
+    </tr>
+    <tr>
+      <td>Data</td>
+      <td>Test/Mock Data</td>
+      <td>Real User Data</td>
+    </tr>
+    <tr>
+      <td>Rate Limits</td>
+      <td>Generous for testing</td>
+      <td>Production quotas</td>
+    </tr>
+    <tr>
+      <td>SLA</td>
+      <td>Best effort</td>
+      <td>Guaranteed uptime</td>
+    </tr>
+    <tr>
+      <td>Monitoring</td>
+      <td>Basic</td>
+      <td>Full monitoring & alerts</td>
+    </tr>
+    <tr>
+      <td>Cost</td>
+      <td>Free/Reduced</td>
+      <td>Production pricing</td>
+    </tr>
+  </tbody>
+</table>
+
+## Default Environment
+
+If no environment is specified in the options, the SDK defaults to **UATHA** (test environment).
+
+```javascript
+// These are equivalent:
+const FAD_SDK_1 = new FadSDK(TOKEN);
+
+const FAD_SDK_2 = new FadSDK(TOKEN, {
+  environment: FadSDK.getFadEnvironments().UATHA
+});
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Wrong environment being used">
+    Verify your environment configuration:
+    
+    ```javascript
+    const environments = FadSDK.getFadEnvironments();
+    console.log('Available environments:', environments);
+    
+    const options = {
+      environment: FadSDK.getFadEnvironments().PROD
+    };
+    
+    console.log('Selected environment:', options.environment);
+    console.log('Is PROD?', options.environment === environments.PROD);
+    ```
+  </Accordion>
+  
+  <Accordion title="Connection errors">
+    Ensure you're using the correct token for the selected environment:
+    
+    - UATHA tokens only work in UATHA environment
+    - PROD tokens only work in PROD environment
+    
+    ```javascript
+    // Check token matches environment
+    const isProd = options.environment === FadSDK.getFadEnvironments().PROD;
+    const tokenEnv = TOKEN.includes('prod') ? 'PROD' : 'UATHA';
+    
+    if (isProd && tokenEnv !== 'PROD') {
+      console.warn('Token mismatch: Using UATHA token in PROD environment');
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Constructor" icon="hammer" href="/api/constructor">
+    Learn more about SDK initialization
+  </Card>
+  <Card title="Constants" icon="brackets-curly" href="/api/constants">
+    Explore SDK constants and values
+  </Card>
+  <Card title="FadSDK Class" icon="code" href="/api/fadsdk">
+    View all available methods
+  </Card>
+</CardGroup>

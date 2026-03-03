@@ -1,0 +1,439 @@
+---
+title: 'Videoagreement Module'
+description: 'Video recording module for capturing user agreement and consent with face detection'
+---
+
+## Overview
+
+The Videoagreement module allows users to record video statements confirming their agreement to terms and conditions. The module displays a legend (text) that users must read aloud while being recorded, ensuring verifiable consent with face detection.
+
+## Key Features
+
+- **Text-to-Speech Confirmation**: Users read displayed text on camera
+- **Real-time Face Detection**: Ensures user presence during recording
+- **Adjustable Text Speed**: Control legend scrolling speed
+- **Customizable Timer**: Configure minimum and maximum recording duration
+- **Preview Mode**: Review video before confirmation
+- **Video Export**: Get video as Blob for storage or streaming
+- **Customizable UI**: Full customization of colors, fonts, and legends
+
+## Hardware Requirements
+
+- Modern web browser with camera and microphone access
+- Device camera (webcam or mobile camera)
+- Device microphone for audio recording
+- Stable internet connection
+- HTTPS protocol (required for camera/microphone access)
+
+## Installation
+
+```bash
+npm install @fad-producto/fad-sdk
+```
+
+## Implementation
+
+<Steps>
+  <Step title="Import SDK and Define Legend Text">
+    Import the FAD SDK and prepare the text users will read:
+
+    ```typescript
+    import FadSDK from '@fad-producto/fad-sdk';
+
+    const TOKEN = 'YOUR_FAD_TOKEN';
+
+    // Text that will be displayed and read by user
+    const LEGEND = 'I, [Full Name], with date of birth [DOB], ' +
+      'identification number [ID], declare that I am [Status], ' +
+      'with monthly income of [Amount], and acknowledge that ' +
+      'the information I have provided is true and accurate.';
+    ```
+  </Step>
+
+  <Step title="Configure Module Options">
+    Set up the configuration with timer and UI settings:
+
+    ```typescript
+    const CONFIGURATION = {
+      allowClose: true,
+      views: {
+        instructions: true,
+        preview: true,
+      },
+      selfie: {
+        captureSelfie: false,
+        imageType: 'image/png',
+        imageQuality: 1,
+      },
+      timer: {
+        recording: { min: 5, max: 40 },  // Duration in seconds
+        faceUndetected: 5,                // Timeout if face not detected
+      },
+      legend: {
+        speed: FadSDK.Constants.Videoagreement.LegendSpeedMode.SLOW
+      },
+    };
+    ```
+  </Step>
+
+  <Step title="Customize UI">
+    Customize the legends and styling:
+
+    ```typescript
+    const CONFIGURATION = {
+      // ... previous config
+      customization: {
+        fadCustomization: {
+          colors: {
+            primary: '#A70635',
+            succesful: '#5A9A92',
+          },
+        },
+        moduleCustomization: {
+          legends: {
+            buttonRecord: 'Start Recording',
+            buttonFinish: 'Finish',
+            acceptancetInstruction: 'Record the following text clearly and loudly',
+            recording: 'Recording',
+            focusface: 'Position your face in the guide',
+          },
+          legendsInstructions: {
+            title: 'Video Agreement',
+            subtitle: 'Confirm your agreement by voice',
+            buttonNext: 'Continue',
+          },
+          legendsPreview: {
+            title: 'Video Agreement',
+            buttonRetry: 'Record again',
+            buttonNext: 'Confirm recording',
+          },
+        },
+      },
+    };
+    ```
+  </Step>
+
+  <Step title="Initialize SDK and Start Recording">
+    Create the SDK instance and start the video agreement process:
+
+    ```typescript
+    async function initProcess() {
+      const options = {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      };
+
+      const FAD_SDK = new FadSDK(TOKEN, options);
+      
+      try {
+        const videoagreementResponse = await FAD_SDK.startVideoagreement(
+          LEGEND,
+          CONFIGURATION
+        );
+
+        // Check if user closed the module
+        if (videoagreementResponse.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+          console.log('Module closed by user');
+          return;
+        }
+
+        console.log('Process completed', videoagreementResponse);
+
+        // Access video data
+        const video = videoagreementResponse.data.video;  // Blob
+
+        // Create URL for display or upload
+        const videoUrl = URL.createObjectURL(video);
+        displayVideo(videoUrl);
+
+      } catch (ex) {
+        console.error('Process error:', ex);
+        handleError(ex);
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Step>
+</Steps>
+
+## Response Structure
+
+```typescript
+{
+  event: string,  // 'PROCESS_COMPLETED' or 'MODULE_CLOSED'
+  data: {
+    video: Blob,  // Video recording of user reading the agreement
+  }
+}
+```
+
+<Info>
+  The video Blob can be uploaded to your server or converted to a URL for display using `URL.createObjectURL()`.
+</Info>
+
+## Error Handling
+
+Handle errors using the SDK error constants:
+
+<CodeGroup>
+
+```typescript Camera Permission
+if (ex.code === FadSDK.Errors.Videoagreement.NOT_ACCEPT_CAMERA_PERMISSION) {
+  alert('Camera permission required. Please enable camera access.');
+}
+```
+
+```typescript Microphone Permission
+if (ex.code === FadSDK.Errors.Videoagreement.NOT_ACCEPT_MICROPHONE_PERMISSION) {
+  alert('Microphone permission required. Please enable audio recording.');
+}
+```
+
+```typescript Face Not Detected
+if (ex.code === FadSDK.Errors.Videoagreement.FACE_NOT_DETECTED_TIMEOUT) {
+  alert('Face not detected. Please ensure good lighting and face visibility.');
+}
+```
+
+```typescript Recording Too Short
+if (ex.code === FadSDK.Errors.Videoagreement.RECORDING_TOO_SHORT) {
+  alert('Recording is too short. Please complete reading the full text.');
+}
+```
+
+</CodeGroup>
+
+## Configuration Options
+
+<AccordionGroup>
+  <Accordion title="Legend Speed">
+    Control how fast the text scrolls on screen:
+
+    ```typescript
+    legend: {
+      speed: FadSDK.Constants.Videoagreement.LegendSpeedMode.SLOW
+      // Options: SLOW, NORMAL, FAST
+    }
+    ```
+
+    <Info>
+      Choose speed based on text length and expected reading pace of your users.
+    </Info>
+  </Accordion>
+
+  <Accordion title="Timer Settings">
+    Configure recording duration:
+
+    ```typescript
+    timer: {
+      recording: {
+        min: 5,   // Minimum recording duration (seconds)
+        max: 40   // Maximum recording duration (seconds)
+      },
+      faceUndetected: 5  // Timeout if face not detected (seconds)
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Selfie Capture">
+    Optionally capture a selfie at the end:
+
+    ```typescript
+    selfie: {
+      captureSelfie: true,    // Enable selfie capture
+      imageType: 'image/png', // Output format
+      imageQuality: 1         // Quality: 0.0 to 1.0
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="View Configuration">
+    ```typescript
+    views: {
+      instructions: true,  // Show instruction screen
+      preview: true        // Show preview for confirmation
+    },
+    allowClose: true      // Allow users to close the module
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Usage Examples
+
+<Tabs>
+  <Tab title="Basic Implementation">
+    ```typescript
+    import FadSDK from '@fad-producto/fad-sdk';
+
+    async function recordAgreement() {
+      const FAD_SDK = new FadSDK(TOKEN, {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      });
+
+      const agreementText = 'I agree to the terms and conditions...';
+
+      try {
+        const response = await FAD_SDK.startVideoagreement(
+          agreementText,
+          CONFIGURATION
+        );
+
+        if (response.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+          return null;
+        }
+
+        return response.data.video;
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Tab>
+
+  <Tab title="Upload to Server">
+    ```typescript
+    async function handleVideoAgreement(agreementText, userId) {
+      const FAD_SDK = new FadSDK(TOKEN, {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      });
+
+      try {
+        const response = await FAD_SDK.startVideoagreement(
+          agreementText,
+          CONFIGURATION
+        );
+
+        if (response.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+          throw new Error('User cancelled agreement');
+        }
+
+        // Upload to server
+        const formData = new FormData();
+        formData.append('video', response.data.video);
+        formData.append('userId', userId);
+        formData.append('agreementText', agreementText);
+        formData.append('timestamp', new Date().toISOString());
+
+        const uploadResponse = await fetch('/api/agreements', {
+          method: 'POST',
+          body: formData,
+        });
+
+        return await uploadResponse.json();
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Tab>
+
+  <Tab title="Dynamic Legend">
+    ```typescript
+    function buildAgreementText(userData) {
+      return `I, ${userData.fullName}, with date of birth ${userData.dob}, ` +
+        `identification number ${userData.idNumber}, declare that I am ` +
+        `${userData.maritalStatus}, with monthly income of $${userData.income}, ` +
+        `and acknowledge that the information I have provided is true and accurate.`;
+    }
+
+    async function recordPersonalizedAgreement(userData) {
+      const agreementText = buildAgreementText(userData);
+      
+      const FAD_SDK = new FadSDK(TOKEN, {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      });
+
+      try {
+        const response = await FAD_SDK.startVideoagreement(
+          agreementText,
+          CONFIGURATION
+        );
+
+        return response.data.video;
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Clear Text" icon="align-left">
+    Use simple, clear language that users can easily read aloud. Avoid complex legal jargon.
+  </Card>
+  
+  <Card title="Appropriate Length" icon="ruler">
+    Keep text length reasonable (30-60 seconds to read). Match timer max to expected reading time.
+  </Card>
+  
+  <Card title="Test Legend Speed" icon="gauge">
+    Test different speed settings with real users to find optimal reading pace.
+  </Card>
+  
+  <Card title="Enable Preview" icon="eye">
+    Always enable preview so users can review their recording before submitting.
+  </Card>
+</CardGroup>
+
+## Legend Speed Guide
+
+| Speed Mode | Words per Minute | Best For |
+|------------|------------------|----------|
+| `SLOW` | ~100 WPM | Long texts, non-native speakers |
+| `NORMAL` | ~150 WPM | Standard agreements, average length |
+| `FAST` | ~200 WPM | Short texts, experienced users |
+
+## Security and Compliance
+
+<Warning>
+  Video agreements contain personally identifiable information (PII) and should be stored securely with proper access controls.
+</Warning>
+
+- Store videos with encryption at rest
+- Implement access logging and audit trails
+- Follow GDPR/CCPA guidelines for consent recording
+- Set appropriate retention policies
+- Use HTTPS for all transmissions
+- Consider adding timestamps and digital signatures
+- Maintain backup copies for legal purposes
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Camera/Microphone Not Working">
+    - Verify permissions are granted in browser
+    - Ensure site is served over HTTPS
+    - Check if devices are being used by another application
+    - Test on different browsers (Chrome recommended)
+  </Accordion>
+
+  <Accordion title="Face Detection Issues">
+    - Improve lighting conditions
+    - Ensure face is centered in frame
+    - Remove glasses or face obstructions
+    - Increase `faceUndetected` timeout
+  </Accordion>
+
+  <Accordion title="Text Scrolling Too Fast/Slow">
+    - Adjust `legend.speed` setting
+    - Test with actual users
+    - Consider text length when choosing speed
+    - Adjust `timer.recording.max` accordingly
+  </Accordion>
+
+  <Accordion title="Recording Cuts Off">
+    - Increase `timer.recording.max`
+    - Reduce text length
+    - Adjust legend speed to slower setting
+    - Inform users of time limit in instructions
+  </Accordion>
+</AccordionGroup>
+
+## Related Modules
+
+- [Signature](/modules/signature) - Digital signature with video
+- [Videotaping](/modules/videotaping) - Video recording with ID verification
+- [Liveness-3D](/modules/liveness-3d) - Face liveness detection

@@ -1,0 +1,399 @@
+---
+title: 'Liveness-3D Module'
+description: '3D liveness detection module powered by FaceTec ZoOm for secure face verification'
+---
+
+## Overview
+
+The Liveness-3D module provides advanced 3D face liveness detection using FaceTec's ZoOm technology. This module ensures that the person being verified is physically present and not a photo, video, or mask, providing the highest level of security for face authentication.
+
+## Key Features
+
+- **3D Face Mapping**: Advanced 3D face capture and analysis
+- **Liveness Detection**: Prevents spoofing with photos, videos, or masks
+- **High Security**: Bank-grade biometric verification
+- **User-Friendly**: Guided capture process with real-time feedback
+- **Cross-Platform**: Works on mobile and desktop browsers
+- **Audit Trail**: Captures multiple images for verification audit
+- **Customizable UI**: Full customization of colors, fonts, and legends
+
+## Hardware Requirements
+
+<Warning>
+  This module requires valid FaceTec credentials including device key identifier and production key.
+</Warning>
+
+- Modern web browser with WebGL support
+- Device camera (front-facing recommended)
+- Good lighting conditions
+- Stable internet connection
+- HTTPS protocol (required)
+
+## Installation
+
+```bash
+npm install @fad-producto/fad-sdk
+```
+
+## Implementation
+
+<Steps>
+  <Step title="Import SDK and Configure Credentials">
+    Import the FAD SDK and set up your FaceTec credentials:
+
+    ```typescript
+    import FadSDK from '@fad-producto/fad-sdk';
+
+    const CREDENTIALS = {
+      deviceKeyIdentifier: 'YOUR_FACETEC_DEVICE_KEY',
+      baseURL: '',
+      publicFaceScanEncryptionKey:
+        '-----BEGIN PUBLIC KEY-----\n' +
+        'YOUR_PUBLIC_ENCRYPTION_KEY' +
+        '-----END PUBLIC KEY-----',
+      productionKeyText: {
+        domains: 'YOUR_DOMAINS',
+        expiryDate: 'YYYY-MM-DD',
+        key: 'YOUR_PRODUCTION_KEY',
+      },
+    };
+
+    const TOKEN = 'YOUR_FAD_TOKEN';
+    ```
+  </Step>
+
+  <Step title="Configure Module Options">
+    Set up the configuration with custom UI settings:
+
+    ```typescript
+    const CONFIGURATION = {
+      views: {
+        instructions: true,  // Show instruction screen
+      },
+      customization: {
+        fadCustomization: {
+          colors: {
+            primary: '#A70635',
+            secondary: '#A70635',
+            tertiary: '#363636',
+            succesful: '#5A9A92',
+          },
+        },
+        moduleCustomization: {
+          legends: {
+            facetec: {
+              instructionsHeaderReadyDesktop: 'Biometría facial',
+              instructionsMessageReadyDesktop: 'Enfoca tu rostro en la guía y da clic en el botón para continuar',
+              feedbackCenterFace: 'Centra tu rostro',
+              feedbackFaceNotFound: 'Enfoca tu rostro',
+              feedbackMoveWebCloser: 'Acércate',
+              feedbackMoveWebAway: 'Aléjate',
+            },
+          },
+          legendsInstructions: {
+            title: 'Prueba de vida',
+            subtitle: 'Enfoca tu rostro en la guía',
+            buttonNext: 'Continuar',
+          },
+        },
+      },
+    };
+    ```
+  </Step>
+
+  <Step title="Initialize SDK and Start Liveness Check">
+    Create the SDK instance and start the FaceTec liveness process:
+
+    ```typescript
+    async function initProcess() {
+      const options = {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      };
+
+      const FAD_SDK = new FadSDK(TOKEN, options);
+      
+      try {
+        // Start FaceTec liveness detection
+        const facetecResponse = await FAD_SDK.startFacetec(
+          CREDENTIALS,
+          CONFIGURATION
+        );
+
+        console.log('Process completed', facetecResponse);
+
+        // Access captured data
+        const auditTrailImage = facetecResponse.data.auditTrail[0];
+        const lowQualityAuditImage = facetecResponse.data.lowQualityAuditTrail[0];
+        const faceScan = facetecResponse.data.faceScan;
+
+        // Display results
+        displayLivenessResults(auditTrailImage, faceScan);
+
+      } catch (ex) {
+        console.error('Process error:', ex);
+        handleError(ex);
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Step>
+</Steps>
+
+## Response Structure
+
+```typescript
+{
+  event: string,  // 'PROCESS_COMPLETED'
+  data: {
+    auditTrail: string[],           // Array of base64 images (high quality)
+    lowQualityAuditTrail: string[], // Array of base64 images (low quality)
+    faceScan: string,               // Encrypted face scan data
+    sessionId: string,              // Session identifier
+  }
+}
+```
+
+<Info>
+  The `faceScan` field contains encrypted biometric data that should be sent to your server for verification.
+</Info>
+
+## Error Handling
+
+Handle errors using the SDK error constants:
+
+<CodeGroup>
+
+```typescript Camera Not Running
+if (ex.code === FadSDK.Errors.Facetec.Session.CAMERA_NOT_RUNNING) {
+  alert('Camera not supported. Please try a different device.');
+}
+```
+
+```typescript Initialization Failed
+if (ex.code === FadSDK.Errors.Facetec.Session.INITIALIZATION_NOT_COMPLETED) {
+  console.error('FaceTec initialization failed');
+  // Retry initialization
+}
+```
+
+```typescript User Cancelled
+if (ex.code === FadSDK.Errors.Facetec.Session.USER_CANCELLED) {
+  console.log('User cancelled the liveness check');
+}
+```
+
+```typescript Timeout
+if (ex.code === FadSDK.Errors.Facetec.Session.TIMEOUT) {
+  alert('Session timed out. Please retry.');
+}
+```
+
+</CodeGroup>
+
+## Customization Options
+
+<AccordionGroup>
+  <Accordion title="FaceTec Legends">
+    Customize all FaceTec UI feedback messages:
+
+    ```typescript
+    legends: {
+      facetec: {
+        // Ready screen
+        instructionsHeaderReadyDesktop: 'Face Biometrics',
+        instructionsMessageReadyDesktop: 'Position your face in the guide',
+        actionImReady: 'Continue',
+        
+        // Feedback during capture
+        feedbackCenterFace: 'Center your face',
+        feedbackFaceNotFound: 'Face not found',
+        feedbackMoveWebCloser: 'Move closer',
+        feedbackMoveWebAway: 'Move away',
+        feedbackHoldSteady: 'Hold steady',
+        
+        // Pre-session instructions
+        presessionFrameYourFace: 'Frame your face',
+        presessionLookStraightAhead: 'Look straight ahead',
+        presessionRemoveDarkGlasses: 'Remove sunglasses',
+        presessionNeutralExpression: 'Neutral expression',
+        
+        // Retry screen
+        retryHeader: 'Try again',
+        retrySubheaderMessage: 'We need a clear image',
+      },
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Colors and Styling">
+    ```typescript
+    fadCustomization: {
+      colors: {
+        primary: '#A70635',     // Primary brand color
+        secondary: '#A70635',   // Secondary brand color
+        tertiary: '#363636',    // Tertiary color
+        succesful: '#5A9A92',  // Success state color
+      },
+      buttons: {
+        primary: {
+          backgroundColor: '#A70635',
+          labelColor: '#ffffff',
+        },
+      },
+      fonts: {
+        title: {
+          fontSize: '25px',
+          fontFamily: 'system-ui',
+        },
+      },
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Instruction Screen">
+    ```typescript
+    legendsInstructions: {
+      title: 'Liveness Check',
+      subtitle: 'Position your face in the guide',
+      buttonNext: 'Continue',
+      instructions: 'Remove sunglasses, caps, and other items that may obstruct your face.',
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Usage Examples
+
+<Tabs>
+  <Tab title="Basic Implementation">
+    ```typescript
+    import FadSDK from '@fad-producto/fad-sdk';
+
+    async function performLivenessCheck() {
+      const FAD_SDK = new FadSDK(TOKEN, {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      });
+
+      try {
+        const response = await FAD_SDK.startFacetec(
+          CREDENTIALS,
+          CONFIGURATION
+        );
+
+        // Send faceScan to your backend for verification
+        const verificationResult = await fetch('/api/verify-liveness', {
+          method: 'POST',
+          body: JSON.stringify({
+            faceScan: response.data.faceScan,
+            sessionId: response.data.sessionId,
+          }),
+        });
+
+        console.log('Verification result:', verificationResult);
+      } catch (error) {
+        console.error('Liveness check failed:', error);
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Tab>
+
+  <Tab title="With User Feedback">
+    ```typescript
+    async function performLivenessCheck() {
+      const FAD_SDK = new FadSDK(TOKEN, {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      });
+
+      try {
+        showLoadingIndicator('Initializing liveness check...');
+
+        const response = await FAD_SDK.startFacetec(
+          CREDENTIALS,
+          CONFIGURATION
+        );
+
+        showLoadingIndicator('Verifying...');
+
+        const result = await verifyWithBackend(response.data);
+
+        if (result.isLive) {
+          showSuccessMessage('Liveness verified successfully!');
+        } else {
+          showErrorMessage('Liveness verification failed.');
+        }
+      } catch (error) {
+        handleLivenessError(error);
+      } finally {
+        hideLoadingIndicator();
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Lighting Conditions" icon="sun">
+    Ensure adequate, even lighting. Avoid backlighting or harsh shadows on the face.
+  </Card>
+  
+  <Card title="User Guidance" icon="circle-info">
+    Provide clear instructions before starting. Show the instruction screen to set expectations.
+  </Card>
+  
+  <Card title="Error Recovery" icon="rotate">
+    Allow users to retry easily. Provide specific feedback on why a check failed.
+  </Card>
+  
+  <Card title="Privacy Notice" icon="shield">
+    Inform users about biometric data collection and usage per privacy regulations.
+  </Card>
+</CardGroup>
+
+## Security Considerations
+
+<Warning>
+  Always verify the `faceScan` data on your backend server. Never trust client-side verification alone.
+</Warning>
+
+- The `faceScan` data is encrypted and should be verified server-side
+- Store audit trail images securely for compliance and debugging
+- Implement rate limiting to prevent abuse
+- Use HTTPS for all communications
+- Follow GDPR/CCPA guidelines for biometric data
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Initialization Fails">
+    - Verify FaceTec credentials are correct
+    - Check production key expiry date
+    - Ensure domains in production key match your domain
+    - Verify device key identifier is valid
+  </Accordion>
+
+  <Accordion title="Camera Issues">
+    - Check camera permissions
+    - Ensure HTTPS is used
+    - Test on different browsers (Chrome, Safari, Firefox)
+    - Verify WebGL support in browser
+  </Accordion>
+
+  <Accordion title="Poor Liveness Results">
+    - Improve lighting conditions
+    - Remove glasses or face obstructions
+    - Ensure face is centered in frame
+    - Check camera quality
+  </Accordion>
+</AccordionGroup>
+
+## Related Modules
+
+- [Liveness-3D&I](/modules/liveness-3d-i) - Liveness detection with Identy Face
+- [Liveness&T](/modules/liveness-t) - Liveness detection with TOC
+- [Capture-id&R](/modules/capture-id-r) - Document capture with Regula

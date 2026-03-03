@@ -1,0 +1,509 @@
+---
+title: 'Fad Web 4 Module'
+description: 'Simplified biometric workflow orchestration using pre-configured tickets'
+---
+
+## Overview
+
+The Fad Web 4 module provides a streamlined approach to biometric verification workflows. Instead of configuring individual modules, you use pre-configured tickets that orchestrate complete verification processes. This module is ideal for integrating with backend systems that manage verification workflows.
+
+## Key Features
+
+- **Ticket-Based Workflow**: Single ticket initiates entire verification process
+- **Backend Orchestration**: Workflows configured server-side
+- **Simplified Integration**: Minimal client-side configuration required
+- **Multi-Step Processes**: Automatically handles multiple verification steps
+- **Version Tracking**: Built-in SDK version information
+- **No Token Required**: Uses ticket authentication instead
+- **Flexible Workflows**: Backend can define any combination of verification steps
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Backend-Managed Workflows" icon="server">
+    Let your backend orchestrate complex verification flows without client updates.
+  </Card>
+  
+  <Card title="Dynamic Verification" icon="wand-magic-sparkles">
+    Change verification requirements based on risk levels or user context.
+  </Card>
+  
+  <Card title="Simplified Frontend" icon="code">
+    Reduce frontend complexity by moving workflow logic to backend.
+  </Card>
+  
+  <Card title="Audit and Compliance" icon="clipboard-check">
+    Centralized workflow management for better audit trails and compliance.
+  </Card>
+</CardGroup>
+
+## Hardware Requirements
+
+- Modern web browser with camera access (if biometric capture required)
+- Device camera (if facial recognition or document capture required)
+- Stable internet connection
+- HTTPS protocol (required)
+
+<Note>
+  Specific hardware requirements depend on the workflow configured in the ticket.
+</Note>
+
+## Installation
+
+```bash
+npm install @fad-producto/fad-sdk
+```
+
+## Implementation
+
+<Steps>
+  <Step title="Import SDK">
+    Import the FAD SDK:
+
+    ```typescript
+    import FadSDK from '@fad-producto/fad-sdk';
+    ```
+  </Step>
+
+  <Step title="Obtain Ticket from Backend">
+    Request a verification ticket from your backend:
+
+    ```typescript
+    async function getVerificationTicket(userId) {
+      const response = await fetch('/api/verification/create-ticket', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId,
+          verificationType: 'full_kyc',  // or other verification type
+        }),
+      });
+
+      const data = await response.json();
+      return data.ticket;  // Ticket string from backend
+    }
+    ```
+  </Step>
+
+  <Step title="Initialize SDK Without Token">
+    Create SDK instance without authentication token:
+
+    ```typescript
+    const options = {
+      environment: FadSDK.getFadEnvironments().UATHA,
+    };
+
+    const FAD_SDK = new FadSDK(null, options);  // No token required
+    ```
+  </Step>
+
+  <Step title="Start Workflow with Ticket">
+    Initiate the verification workflow using the ticket:
+
+    ```typescript
+    async function initProcess() {
+      const options = {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      };
+
+      // Check SDK version if needed
+      console.log(`FAD SDK Version: ${FadSDK.version}`);
+
+      const FAD_SDK = new FadSDK(null, options);
+      
+      try {
+        // Get ticket from your backend
+        const ticket = await getVerificationTicket(userId);
+
+        // Start the workflow
+        const result = await FAD_SDK.startFadWeb4(ticket);
+
+        console.log('Workflow completed:', result);
+
+        // Notify backend of completion
+        await notifyBackend(result);
+
+      } catch (ex) {
+        console.error('Workflow error:', ex);
+        handleError(ex);
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Step>
+</Steps>
+
+## Response Structure
+
+```typescript
+{
+  // Response structure depends on workflow configured in ticket
+  // Typically includes:
+  status: string,        // 'completed', 'failed', 'cancelled'
+  workflowId: string,    // Backend workflow identifier
+  results: object,       // Results from each step in workflow
+  timestamp: string,     // Completion timestamp
+  // Additional fields based on workflow
+}
+```
+
+<Info>
+  The exact response structure is determined by your backend configuration and the workflow steps executed.
+</Info>
+
+## Error Handling
+
+<CodeGroup>
+
+```typescript Invalid Ticket
+try {
+  const result = await FAD_SDK.startFadWeb4(ticket);
+} catch (ex) {
+  if (ex.message.includes('Invalid ticket')) {
+    alert('Verification session expired. Please start again.');
+    // Request new ticket
+  }
+}
+```
+
+```typescript Network Error
+try {
+  const result = await FAD_SDK.startFadWeb4(ticket);
+} catch (ex) {
+  if (ex.message.includes('Network')) {
+    alert('Connection error. Please check your internet connection.');
+    // Allow retry
+  }
+}
+```
+
+```typescript Workflow Cancelled
+try {
+  const result = await FAD_SDK.startFadWeb4(ticket);
+  if (result.status === 'cancelled') {
+    console.log('User cancelled the workflow');
+    // Handle cancellation
+  }
+} catch (ex) {
+  console.error('Unexpected error:', ex);
+}
+```
+
+</CodeGroup>
+
+## Usage Examples
+
+<Tabs>
+  <Tab title="Complete Flow">
+    ```typescript
+    import FadSDK from '@fad-producto/fad-sdk';
+
+    async function performVerification(userId) {
+      // 1. Request ticket from backend
+      const ticketResponse = await fetch('/api/verification/ticket', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId }),
+      });
+
+      const { ticket } = await ticketResponse.json();
+
+      // 2. Initialize SDK
+      const FAD_SDK = new FadSDK(null, {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      });
+
+      try {
+        // 3. Execute workflow
+        const result = await FAD_SDK.startFadWeb4(ticket);
+
+        // 4. Send results to backend
+        await fetch('/api/verification/complete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId,
+            result,
+            timestamp: new Date().toISOString(),
+          }),
+        });
+
+        return result;
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Tab>
+
+  <Tab title="With Status Updates">
+    ```typescript
+    async function verificationWithUpdates(userId) {
+      const FAD_SDK = new FadSDK(null, {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      });
+
+      try {
+        // Show initial loading
+        updateStatus('Initializing verification...');
+
+        // Get ticket
+        updateStatus('Preparing verification session...');
+        const ticket = await getTicket(userId);
+
+        // Start workflow
+        updateStatus('Please complete the verification steps...');
+        const result = await FAD_SDK.startFadWeb4(ticket);
+
+        // Check result
+        if (result.status === 'completed') {
+          updateStatus('Verification completed successfully!');
+          showSuccess();
+        } else if (result.status === 'cancelled') {
+          updateStatus('Verification cancelled.');
+          showWarning();
+        } else {
+          updateStatus('Verification incomplete.');
+          showError();
+        }
+
+        return result;
+      } catch (error) {
+        updateStatus('Verification failed.');
+        showError(error.message);
+        throw error;
+      } finally {
+        FAD_SDK.end();
+      }
+    }
+    ```
+  </Tab>
+
+  <Tab title="With Retry Logic">
+    ```typescript
+    async function verificationWithRetry(userId, maxRetries = 3) {
+      let attempt = 0;
+
+      while (attempt < maxRetries) {
+        const FAD_SDK = new FadSDK(null, {
+          environment: FadSDK.getFadEnvironments().UATHA,
+        });
+
+        try {
+          // Get fresh ticket for each attempt
+          const ticket = await getTicket(userId);
+
+          const result = await FAD_SDK.startFadWeb4(ticket);
+
+          if (result.status === 'completed') {
+            return result;
+          }
+
+          if (result.status === 'cancelled') {
+            // User cancelled, don't retry
+            throw new Error('Verification cancelled by user');
+          }
+
+          // Failed but not cancelled, retry
+          attempt++;
+          console.log(`Attempt ${attempt} failed, retrying...`);
+
+        } catch (error) {
+          attempt++;
+
+          if (attempt >= maxRetries) {
+            throw new Error(`Verification failed after ${maxRetries} attempts`);
+          }
+
+          console.log(`Attempt ${attempt} error:`, error.message);
+          await new Promise(resolve => setTimeout(resolve, 2000));
+
+        } finally {
+          FAD_SDK.end();
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Backend Integration
+
+### Creating Tickets
+
+Your backend should provide an endpoint to create verification tickets:
+
+```typescript
+// Backend example (Node.js/Express)
+app.post('/api/verification/create-ticket', async (req, res) => {
+  const { userId, verificationType } = req.body;
+
+  // Create ticket with FAD backend
+  const ticket = await fadBackend.createTicket({
+    userId,
+    workflow: getWorkflowConfig(verificationType),
+    expiresIn: 3600,  // 1 hour
+  });
+
+  res.json({ ticket });
+});
+```
+
+### Workflow Configuration
+
+Tickets can be configured to include different verification steps:
+
+```typescript
+// Example workflow configurations
+const workflows = {
+  basic_kyc: {
+    steps: ['liveness', 'document_capture'],
+    settings: { /* ... */ },
+  },
+  full_kyc: {
+    steps: ['liveness', 'document_capture', 'face_match'],
+    settings: { /* ... */ },
+  },
+  quick_verify: {
+    steps: ['liveness'],
+    settings: { /* ... */ },
+  },
+};
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Ticket Expiration" icon="clock">
+    Set appropriate ticket expiration times (e.g., 1 hour) to balance security and user experience.
+  </Card>
+  
+  <Card title="Secure Transmission" icon="lock">
+    Always transmit tickets over HTTPS and never expose ticket generation logic client-side.
+  </Card>
+  
+  <Card title="Status Tracking" icon="chart-line">
+    Track workflow progress on backend for analytics and user support.
+  </Card>
+  
+  <Card title="Error Recovery" icon="rotate">
+    Implement retry logic and provide clear error messages to users.
+  </Card>
+</CardGroup>
+
+## Version Checking
+
+The module provides SDK version information:
+
+```typescript
+import FadSDK from '@fad-producto/fad-sdk';
+
+console.log(`FAD SDK Version: ${FadSDK.version}`);
+
+// Use version for debugging or feature detection
+if (FadSDK.version.startsWith('4.')) {
+  // Version 4.x features available
+}
+```
+
+## Workflow Examples
+
+<Tabs>
+  <Tab title="Basic KYC">
+    **Steps:**
+    1. Liveness detection
+    2. Document capture (front and back)
+
+    **Duration:** 2-3 minutes
+
+    **Use Case:** Standard customer onboarding
+  </Tab>
+
+  <Tab title="Enhanced KYC">
+    **Steps:**
+    1. Liveness detection
+    2. Document capture
+    3. Face matching
+    4. Address verification
+
+    **Duration:** 3-5 minutes
+
+    **Use Case:** Financial services, regulated industries
+  </Tab>
+
+  <Tab title="Quick Verification">
+    **Steps:**
+    1. Liveness detection only
+
+    **Duration:** 30 seconds
+
+    **Use Case:** Login verification, low-risk transactions
+  </Tab>
+
+  <Tab title="Full Compliance">
+    **Steps:**
+    1. Liveness detection
+    2. Document capture (multiple documents)
+    3. Face matching
+    4. Fingerprint capture
+    5. Video agreement
+
+    **Duration:** 5-10 minutes
+
+    **Use Case:** High-value transactions, government services
+  </Tab>
+</Tabs>
+
+## Security Considerations
+
+<Warning>
+  Tickets contain sensitive authorization data. Implement proper security measures.
+</Warning>
+
+- Generate tickets server-side only
+- Use HTTPS for all communications
+- Set appropriate ticket expiration times
+- Implement rate limiting on ticket creation
+- Validate ticket results on backend
+- Log all verification attempts
+- Implement fraud detection
+- Never expose backend credentials client-side
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Invalid Ticket">
+    - Ticket may have expired
+    - Ticket format incorrect
+    - Backend service unavailable
+    - Request new ticket from backend
+  </Accordion>
+
+  <Accordion title="Workflow Fails to Start">
+    - Check network connectivity
+    - Verify FAD SDK version
+    - Ensure proper initialization
+    - Check browser console for errors
+  </Accordion>
+
+  <Accordion title="Incomplete Results">
+    - User may have cancelled
+    - Workflow step failed
+    - Network interruption
+    - Check backend logs for details
+  </Accordion>
+
+  <Accordion title="Backend Communication Issues">
+    - Verify API endpoints are accessible
+    - Check CORS configuration
+    - Ensure proper authentication
+    - Review backend logs
+  </Accordion>
+</AccordionGroup>
+
+## Related Modules
+
+- [Biometrics by Steps](/modules/biometrics-by-steps) - Step-by-step biometric workflow
+- [Liveness-3D](/modules/liveness-3d) - Face liveness detection
+- [Capture-id&R](/modules/capture-id-r) - Document capture

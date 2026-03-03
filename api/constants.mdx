@@ -1,0 +1,513 @@
+---
+title: FadSDK.Constants
+description: SDK constants including event types, capture modes, and module-specific enums
+---
+
+## Overview
+
+The `FadSDK.Constants` namespace provides constant values used throughout the SDK for event handling, module configuration, and type-safe operations.
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+// Access constants
+FadSDK.Constants.EventModule.PROCESS_COMPLETED
+FadSDK.Constants.Regula.CaptureType.DOCUMENT_READER
+FadSDK.Constants.Facetec.ProcessType.VALIDATION
+```
+
+## EventModule
+
+Event types returned by SDK module methods to indicate the status of operations.
+
+```javascript
+FadSDK.Constants.EventModule
+```
+
+### Values
+
+<ParamField path="PROCESS_COMPLETED" type="string">
+  The process completed successfully. Response data is available.
+  
+  ```javascript
+  if (response.event === FadSDK.Constants.EventModule.PROCESS_COMPLETED) {
+    console.log('Success:', response.data);
+  }
+  ```
+</ParamField>
+
+<ParamField path="MODULE_CLOSED" type="string">
+  The user closed the module before completion. No response data is available.
+  
+  ```javascript
+  if (response.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+    console.log('User cancelled the operation');
+  }
+  ```
+</ParamField>
+
+<ParamField path="PROCESS_INIT" type="string">
+  Process initialization event (internal use).
+</ParamField>
+
+<ParamField path="PROCESS_ERROR" type="string">
+  An error occurred during the process (internal use).
+</ParamField>
+
+<ParamField path="MODULE_READY" type="string">
+  Module is ready to start (internal use).
+</ParamField>
+
+<ParamField path="MODULE_LOAD_FAILED" type="string">
+  Module failed to load (internal use).
+</ParamField>
+
+<ParamField path="ENTRY_PATH" type="string">
+  Entry path event (internal use).
+</ParamField>
+
+### Usage Example
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const FAD_SDK = new FadSDK(TOKEN, options);
+
+try {
+  const response = await FAD_SDK.startRegula(
+    credentials,
+    FadSDK.Constants.Regula.CaptureType.DOCUMENT_READER,
+    true,
+    true
+  );
+  
+  // Check the event type
+  switch (response.event) {
+    case FadSDK.Constants.EventModule.PROCESS_COMPLETED:
+      console.log('Document captured:', response.data);
+      break;
+      
+    case FadSDK.Constants.EventModule.MODULE_CLOSED:
+      console.log('User cancelled');
+      break;
+      
+    default:
+      console.log('Unknown event:', response.event);
+  }
+} catch (error) {
+  console.error('Error:', error);
+} finally {
+  FAD_SDK.end();
+}
+```
+
+## Regula
+
+Constants specific to the Regula document capture module.
+
+```javascript
+FadSDK.Constants.Regula
+```
+
+### CaptureType
+
+Defines the capture mode for document scanning.
+
+<ParamField path="CAMERA_SNAPSHOT" type="string">
+  Manual capture mode where the user takes a photo of the document.
+  
+  - User controls when to capture
+  - Manual camera button
+  - Good for difficult lighting conditions
+  
+  ```javascript
+  const response = await FAD_SDK.startRegula(
+    credentials,
+    FadSDK.Constants.Regula.CaptureType.CAMERA_SNAPSHOT,
+    true,
+    true
+  );
+  ```
+</ParamField>
+
+<ParamField path="DOCUMENT_READER" type="string">
+  Automatic capture mode with document detection and quality checks.
+  
+  - Automatic document detection
+  - Real-time quality validation
+  - Guides user to position document correctly
+  - Captures automatically when quality is good
+  
+  ```javascript
+  const response = await FAD_SDK.startRegula(
+    credentials,
+    FadSDK.Constants.Regula.CaptureType.DOCUMENT_READER,
+    true,
+    true,
+    configuration
+  );
+  ```
+</ParamField>
+
+### Example: Comparing Capture Types
+
+<CodeGroup>
+```javascript Camera Snapshot
+// Manual capture - user controls when to take photo
+const response = await FAD_SDK.startRegula(
+  credentials,
+  FadSDK.Constants.Regula.CaptureType.CAMERA_SNAPSHOT,
+  true,  // get OCR data
+  true   // get ID photo
+);
+```
+
+```javascript Document Reader
+// Automatic capture with document detection
+const response = await FAD_SDK.startRegula(
+  credentials,
+  FadSDK.Constants.Regula.CaptureType.DOCUMENT_READER,
+  true,  // get OCR data
+  true,  // get ID photo
+  {
+    capture: {
+      documentReader: {
+        timeout: 60000  // 60 seconds
+      }
+    }
+  }
+);
+```
+</CodeGroup>
+
+## Facetec
+
+Constants specific to the FaceTec liveness detection module.
+
+```javascript
+FadSDK.Constants.Facetec
+```
+
+### ProcessType
+
+Defines the type of biometric process.
+
+<ParamField path="VALIDATION" type="number" default="1">
+  Validation process type for identity verification.
+  
+  ```javascript
+  const processType = FadSDK.Constants.Facetec.ProcessType.VALIDATION;
+  ```
+</ParamField>
+
+<ParamField path="ENROLLMENT" type="number" default="2">
+  Enrollment process type for registering a new user.
+  
+  ```javascript
+  const processType = FadSDK.Constants.Facetec.ProcessType.ENROLLMENT;
+  ```
+</ParamField>
+
+<ParamField path="SIGNATURE" type="number" default="3">
+  Signature process type.
+  
+  ```javascript
+  const processType = FadSDK.Constants.Facetec.ProcessType.SIGNATURE;
+  ```
+</ParamField>
+
+<ParamField path="VIDEOCONFERENCE" type="number" default="4">
+  Videoconference process type.
+  
+  ```javascript
+  const processType = FadSDK.Constants.Facetec.ProcessType.VIDEOCONFERENCE;
+  ```
+</ParamField>
+
+<ParamField path="OTHER" type="number" default="5">
+  Other process types.
+  
+  ```javascript
+  const processType = FadSDK.Constants.Facetec.ProcessType.OTHER;
+  ```
+</ParamField>
+
+## Videotaping
+
+Constants specific to the videotaping module.
+
+```javascript
+FadSDK.Constants.Videotaping
+```
+
+### IdsAllowed
+
+Defines which identification types are allowed for videotaping.
+
+<ParamField path="ID_MEX_FRONT" type="string">
+  Mexican ID front side.
+  
+  ```javascript
+  const allowedIds = [FadSDK.Constants.Videotaping.IdsAllowed.ID_MEX_FRONT];
+  ```
+</ParamField>
+
+<ParamField path="ID_MEX_BACK" type="string">
+  Mexican ID back side.
+  
+  ```javascript
+  const allowedIds = [
+    FadSDK.Constants.Videotaping.IdsAllowed.ID_MEX_FRONT,
+    FadSDK.Constants.Videotaping.IdsAllowed.ID_MEX_BACK
+  ];
+  ```
+</ParamField>
+
+<ParamField path="ID_PASSPORT" type="string">
+  Mexican passport.
+  
+  ```javascript
+  const allowedIds = [FadSDK.Constants.Videotaping.IdsAllowed.ID_PASSPORT];
+  ```
+</ParamField>
+
+### Example: Videotaping with IDs
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const FAD_SDK = new FadSDK(TOKEN, options);
+
+try {
+  const response = await FAD_SDK.startVideotaping(
+    'Please read the following agreement...',
+    [
+      FadSDK.Constants.Videotaping.IdsAllowed.ID_MEX_FRONT,
+      FadSDK.Constants.Videotaping.IdsAllowed.ID_MEX_BACK,
+      FadSDK.Constants.Videotaping.IdsAllowed.ID_PASSPORT
+    ],
+    configuration
+  );
+  
+  console.log('Videotaping completed:', response.data);
+} finally {
+  FAD_SDK.end();
+}
+```
+
+## Videoagreement
+
+Constants specific to the videoagreement module.
+
+```javascript
+FadSDK.Constants.Videoagreement
+```
+
+### LegendSpeedMode
+
+Defines the speed at which text is displayed in karaoke mode.
+
+<ParamField path="SLOW" type="number" default="1">
+  Slow text scrolling speed.
+  
+  ```javascript
+  const configuration = {
+    legendSpeedMode: FadSDK.Constants.Videoagreement.LegendSpeedMode.SLOW
+  };
+  ```
+</ParamField>
+
+<ParamField path="MEDIUM" type="number" default="2">
+  Medium text scrolling speed.
+  
+  ```javascript
+  const configuration = {
+    legendSpeedMode: FadSDK.Constants.Videoagreement.LegendSpeedMode.MEDIUM
+  };
+  ```
+</ParamField>
+
+<ParamField path="FAST" type="number" default="3">
+  Fast text scrolling speed.
+  
+  ```javascript
+  const configuration = {
+    legendSpeedMode: FadSDK.Constants.Videoagreement.LegendSpeedMode.FAST
+  };
+  ```
+</ParamField>
+
+### Example: Videoagreement with Speed Control
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const FAD_SDK = new FadSDK(TOKEN, options);
+
+const legend = `
+  I agree to the terms and conditions of this service.
+  I understand that my data will be processed according to privacy laws.
+  I consent to the use of biometric verification.
+`;
+
+const configuration = {
+  legendSpeedMode: FadSDK.Constants.Videoagreement.LegendSpeedMode.MEDIUM
+};
+
+try {
+  const response = await FAD_SDK.startVideoagreement(legend, configuration);
+  
+  if (response.event === FadSDK.Constants.EventModule.PROCESS_COMPLETED) {
+    console.log('Video agreement recorded:', response.data);
+  }
+} finally {
+  FAD_SDK.end();
+}
+```
+
+## Complete Constants Reference
+
+### All Available Constants
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+// Event types
+const events = FadSDK.Constants.EventModule;
+console.log(events.PROCESS_COMPLETED);  // "PROCESS_COMPLETED"
+console.log(events.MODULE_CLOSED);      // "MODULE_CLOSED"
+
+// Regula capture types
+const regulaTypes = FadSDK.Constants.Regula.CaptureType;
+console.log(regulaTypes.CAMERA_SNAPSHOT);   // "CAMERA_SNAPSHOT"
+console.log(regulaTypes.DOCUMENT_READER);   // "DOCUMENT_READER"
+
+// Facetec process types
+const facetecTypes = FadSDK.Constants.Facetec.ProcessType;
+console.log(facetecTypes.VALIDATION);       // 1
+console.log(facetecTypes.ENROLLMENT);       // 2
+console.log(facetecTypes.SIGNATURE);        // 3
+
+// Videotaping IDs
+const ids = FadSDK.Constants.Videotaping.IdsAllowed;
+console.log(ids.ID_MEX_FRONT);   // "ID_MEX_FRONT"
+console.log(ids.ID_MEX_BACK);    // "ID_MEX_BACK"
+console.log(ids.ID_PASSPORT);    // "ID_PASSPORT"
+
+// Videoagreement speeds
+const speeds = FadSDK.Constants.Videoagreement.LegendSpeedMode;
+console.log(speeds.SLOW);    // 1
+console.log(speeds.MEDIUM);  // 2
+console.log(speeds.FAST);    // 3
+```
+
+## Type-Safe Constants Usage
+
+### Using Constants for Type Safety
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+// Instead of using magic strings/numbers
+// DON'T DO THIS:
+const badResponse = await FAD_SDK.startRegula(
+  credentials,
+  "DOCUMENT_READER",  // Magic string - prone to typos
+  true,
+  true
+);
+
+// DO THIS:
+const goodResponse = await FAD_SDK.startRegula(
+  credentials,
+  FadSDK.Constants.Regula.CaptureType.DOCUMENT_READER,  // Type-safe constant
+  true,
+  true
+);
+
+// Check events with constants
+if (goodResponse.event === FadSDK.Constants.EventModule.PROCESS_COMPLETED) {
+  // Handle success
+}
+```
+
+## Error Constants
+
+While not in the `Constants` namespace, error codes are available in `FadSDK.Errors`:
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+try {
+  const response = await FAD_SDK.startRegula(...);
+} catch (error) {
+  // Use error constants for type-safe error handling
+  if (error.code === FadSDK.Errors.Regula.CAMERA_PERMISSION_DENIED) {
+    console.error('Camera permission denied');
+  } else if (error.code === FadSDK.Errors.Regula.OCR_NOT_FOUND) {
+    console.error('OCR extraction failed');
+  } else if (error.code === FadSDK.Errors.Regula.ID_PHOTO_NOT_FOUND) {
+    console.error('ID photo extraction failed');
+  }
+}
+```
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Always use constants instead of hardcoded values">
+    Using constants prevents typos and makes code more maintainable.
+    
+    ```javascript
+    // Good
+    if (response.event === FadSDK.Constants.EventModule.PROCESS_COMPLETED) {
+      // ...
+    }
+    
+    // Bad - prone to typos
+    if (response.event === "PROCESS_COMPLETED") {
+      // ...
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Store constants in variables for repeated use">
+    If you're using the same constant multiple times, store it in a variable.
+    
+    ```javascript
+    const { EventModule, Regula } = FadSDK.Constants;
+    const { DOCUMENT_READER } = Regula.CaptureType;
+    
+    // Now use the shorter variable names
+    if (response.event === EventModule.PROCESS_COMPLETED) {
+      // ...
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Document constant usage in your code">
+    Add comments explaining why specific constants are used.
+    
+    ```javascript
+    // Use DOCUMENT_READER for automatic capture with quality validation
+    const captureType = FadSDK.Constants.Regula.CaptureType.DOCUMENT_READER;
+    
+    // MEDIUM speed provides good balance between readability and duration
+    const speedMode = FadSDK.Constants.Videoagreement.LegendSpeedMode.MEDIUM;
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="FadSDK Class" icon="code" href="/api/fadsdk">
+    Explore all SDK methods
+  </Card>
+  <Card title="Constructor" icon="hammer" href="/api/constructor">
+    Learn about initialization options
+  </Card>
+  <Card title="Environments" icon="server" href="/api/environments">
+    Configure SDK environments
+  </Card>
+</CardGroup>

@@ -1,0 +1,398 @@
+---
+title: FadSDK Constructor
+description: Initialize the FAD SDK with authentication token and configuration options
+---
+
+## Constructor
+
+```typescript
+new FadSDK(token: string, options?: SDKOptions)
+```
+
+Creates a new instance of the FadSDK class. The constructor initializes the SDK with your authentication token and optional configuration.
+
+## Parameters
+
+<ParamField path="token" type="string" required>
+  Your FAD SDK authentication token. This token is required for all SDK operations and authenticates your application with FAD services.
+  
+  ```javascript
+  const TOKEN = 'your-fad-sdk-token';
+  ```
+</ParamField>
+
+<ParamField path="options" type="object">
+  Configuration options for SDK behavior and appearance.
+  
+  <Expandable title="properties">
+    <ParamField path="environment" type="FadEnvironment" default="UATHA">
+      The environment to connect to. Use `FadSDK.getFadEnvironments().UATHA` for testing or `FadSDK.getFadEnvironments().PROD` for production.
+      
+      ```javascript
+      environment: FadSDK.getFadEnvironments().UATHA  // Test environment
+      environment: FadSDK.getFadEnvironments().PROD   // Production environment
+      ```
+    </ParamField>
+    
+    <ParamField path="baseUrl" type="string | object">
+      Custom base URL for SDK services. Can be a string or an object with specific URLs.
+      
+      ```javascript
+      // String format
+      baseUrl: 'https://custom-domain.com'
+      
+      // Object format
+      baseUrl: {
+        iframeUrl: 'https://custom-iframe.com',
+        fadWebUrl: 'https://custom-web.com',
+        biometricsByStepsUrl: 'https://custom-biometrics.com'
+      }
+      ```
+    </ParamField>
+    
+    <ParamField path="security" type="object">
+      Security configuration options.
+      
+      <Expandable title="properties">
+        <ParamField path="enable" type="boolean" default="true">
+          Enable security checks
+        </ParamField>
+        
+        <ParamField path="domain" type="string">
+          Allowed domain for security validation
+        </ParamField>
+      </Expandable>
+    </ParamField>
+    
+    <ParamField path="metrics" type="object">
+      Metrics and analytics configuration.
+      
+      ```javascript
+      metrics: {
+        // Your metrics configuration
+      }
+      ```
+    </ParamField>
+    
+    <ParamField path="style" type="object">
+      Custom styling for the SDK UI container.
+      
+      ```javascript
+      style: {
+        zIndex: '999999',
+        backgroundColor: '#F2F2F2'
+      }
+      ```
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Return Value
+
+Returns a new `FadSDK` instance that can be used to call module methods.
+
+## Examples
+
+### Basic Initialization
+
+<CodeGroup>
+```javascript UATHA Environment
+import FadSDK from '@fad-producto/fad-sdk';
+
+const TOKEN = 'your-fad-sdk-token';
+
+const options = {
+  environment: FadSDK.getFadEnvironments().UATHA
+};
+
+const FAD_SDK = new FadSDK(TOKEN, options);
+```
+
+```javascript Production Environment
+import FadSDK from '@fad-producto/fad-sdk';
+
+const TOKEN = 'your-fad-sdk-token';
+
+const options = {
+  environment: FadSDK.getFadEnvironments().PROD
+};
+
+const FAD_SDK = new FadSDK(TOKEN, options);
+```
+
+```javascript Minimal Setup
+import FadSDK from '@fad-producto/fad-sdk';
+
+// Uses default UATHA environment
+const FAD_SDK = new FadSDK('your-fad-sdk-token');
+```
+</CodeGroup>
+
+### Advanced Configuration
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const TOKEN = 'your-fad-sdk-token';
+
+const options = {
+  environment: FadSDK.getFadEnvironments().PROD,
+  
+  // Custom styling
+  style: {
+    zIndex: '999999',
+    backgroundColor: '#F2F2F2'
+  },
+  
+  // Security configuration
+  security: {
+    enable: true,
+    domain: 'yourdomain.com'
+  },
+  
+  // Metrics tracking
+  metrics: {
+    enabled: true,
+    trackingId: 'your-tracking-id'
+  }
+};
+
+const FAD_SDK = new FadSDK(TOKEN, options);
+```
+
+### With Custom Base URLs
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const TOKEN = 'your-fad-sdk-token';
+
+const options = {
+  environment: FadSDK.getFadEnvironments().PROD,
+  
+  // Custom base URLs for different services
+  baseUrl: {
+    iframeUrl: 'https://custom-iframe.yourdomain.com',
+    fadWebUrl: 'https://custom-web.yourdomain.com',
+    biometricsByStepsUrl: 'https://custom-biometrics.yourdomain.com'
+  }
+};
+
+const FAD_SDK = new FadSDK(TOKEN, options);
+```
+
+## Complete Usage Example
+
+```javascript
+import FadSDK from '@fad-produto/fad-sdk';
+
+// Configuration
+const TOKEN = 'your-fad-sdk-token';
+const credentials = {
+  license: 'YOUR_LICENSE_KEY',
+  apiBasePath: 'YOUR_API_BASE_PATH'
+};
+
+// Initialize SDK
+const options = {
+  environment: FadSDK.getFadEnvironments().UATHA
+};
+
+const FAD_SDK = new FadSDK(TOKEN, options);
+
+// Use the SDK
+async function captureDocument() {
+  try {
+    const response = await FAD_SDK.startRegula(
+      credentials,
+      FadSDK.Constants.Regula.CaptureType.DOCUMENT_READER,
+      true,  // idData
+      true,  // idPhoto
+      {}     // configuration
+    );
+    
+    if (response.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+      console.log('User closed the module');
+      return;
+    }
+    
+    console.log('Document captured:', response.data);
+  } catch (error) {
+    console.error('Capture error:', error);
+    
+    if (error.code === FadSDK.Errors.Regula.CAMERA_PERMISSION_DENIED) {
+      alert('Camera permission denied. Please enable camera access.');
+    }
+  } finally {
+    FAD_SDK.end();
+  }
+}
+
+captureDocument();
+```
+
+## Vanilla JavaScript Example
+
+<Note>
+  When using Vanilla JavaScript, ensure your script tag has `type="module"` attribute.
+</Note>
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FAD SDK Example</title>
+</head>
+<body>
+  <button id="start-btn">Start Capture</button>
+  
+  <script src="index.js" type="module"></script>
+</body>
+</html>
+```
+
+```javascript index.js
+import FadSDK from './fad-sdk.min.js';
+
+const TOKEN = 'your-fad-sdk-token';
+const options = {
+  environment: FadSDK.getFadEnvironments().UATHA
+};
+
+const FAD_SDK = new FadSDK(TOKEN, options);
+
+document.getElementById('start-btn').addEventListener('click', async () => {
+  try {
+    const response = await FAD_SDK.startFacetec(
+      { /* credentials */ },
+      { /* configuration */ }
+    );
+    
+    console.log('Liveness completed:', response.data);
+  } catch (error) {
+    console.error('Error:', error);
+  } finally {
+    FAD_SDK.end();
+  }
+});
+```
+
+## Environment Configuration
+
+The SDK supports two environments:
+
+<CardGroup cols={2}>
+  <Card title="UATHA" icon="flask">
+    **Test Environment**
+    
+    Use for development and testing. This environment allows you to test SDK functionality without affecting production data.
+    
+    ```javascript
+    environment: FadSDK.getFadEnvironments().UATHA
+    ```
+  </Card>
+  
+  <Card title="PROD" icon="shield-check">
+    **Production Environment**
+    
+    Use for live production applications. Ensure thorough testing in UATHA before deploying to PROD.
+    
+    ```javascript
+    environment: FadSDK.getFadEnvironments().PROD
+    ```
+  </Card>
+</CardGroup>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Always call end() method">
+    Always call `FAD_SDK.end()` when finished, preferably in a `finally` block to ensure cleanup even if errors occur.
+    
+    ```javascript
+    try {
+      const response = await FAD_SDK.startRegula(...);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      FAD_SDK.end(); // Always cleanup
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Secure token management">
+    Never hardcode tokens in client-side code for production. Consider fetching tokens from your backend API.
+    
+    ```javascript
+    // Fetch token from your backend
+    const response = await fetch('/api/get-fad-token');
+    const { token } = await response.json();
+    
+    const FAD_SDK = new FadSDK(token, options);
+    ```
+  </Accordion>
+  
+  <Accordion title="Environment-specific configuration">
+    Use environment variables or configuration files to manage different settings for UATHA and PROD.
+    
+    ```javascript
+    const isProduction = process.env.NODE_ENV === 'production';
+    
+    const options = {
+      environment: isProduction 
+        ? FadSDK.getFadEnvironments().PROD 
+        : FadSDK.getFadEnvironments().UATHA
+    };
+    ```
+  </Accordion>
+  
+  <Accordion title="Error handling">
+    Always implement comprehensive error handling with specific error code checks.
+    
+    ```javascript
+    catch (error) {
+      if (error.code === FadSDK.Errors.Regula.CAMERA_PERMISSION_DENIED) {
+        // Handle camera permission
+      } else if (error.code === FadSDK.Errors.Regula.OCR_NOT_FOUND) {
+        // Handle OCR failure
+      } else {
+        // Handle other errors
+      }
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Requirements
+
+<Warning>
+  The SDK requires HTTPS in production environments. HTTP is only allowed for localhost development.
+</Warning>
+
+### Hardware Requirements
+
+- **Memory:** 4GB+ RAM
+- **Camera (for modules using camera):** 
+  - Front camera: 7 MP+
+  - Rear camera: 12 MP+
+
+### Browser Requirements
+
+- Support for [getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
+- Support for [WebAssembly](https://developer.mozilla.org/en-US/docs/WebAssembly)
+- Support for [MediaRecorder](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder) (for video recording modules)
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Environments" icon="server" href="/api/environments">
+    Learn about environment configuration
+  </Card>
+  <Card title="Constants" icon="brackets-curly" href="/api/constants">
+    Explore SDK constants and enums
+  </Card>
+  <Card title="FadSDK Class" icon="code" href="/api/fadsdk">
+    View all available methods
+  </Card>
+</CardGroup>

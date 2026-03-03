@@ -1,80 +1,619 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quick Start"
+description: "Build your first biometric authentication flow with FAD SDK in under 10 minutes. This hands-on tutorial walks you through creating a complete liveness detection integration."
 ---
 
-## Get started in three steps
+# Quick Start Guide
 
-Get your documentation site running locally and make your first customization.
-
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+This guide will walk you through creating a complete biometric authentication flow using FAD SDK's Liveness-3D module. You'll learn the core patterns that apply to all FAD SDK modules.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  This tutorial assumes you've already [installed FAD SDK](/installation). If not, complete the installation first.
 </Note>
+
+---
+
+## What You'll Build
+
+By the end of this tutorial, you'll have a working biometric authentication flow that:
+
+- Initializes the FAD SDK with proper configuration
+- Captures a 3D liveness scan to prevent spoofing
+- Handles errors and edge cases gracefully
+- Displays the captured biometric data
+- Properly cleans up resources
+
+---
+
+## Step-by-Step Implementation
+
+<Steps>
+  <Step title="Set up your credentials">
+    First, create a constants file to store your API credentials. This keeps sensitive data separate from your logic.
+
+    <Tabs>
+      <Tab title="TypeScript">
+        Create `constants.ts`:
+
+        ```typescript
+        // Liveness-3D (FaceTec) credentials
+        export const CREDENTIALS = {
+          deviceKeyIdentifier: 'YOUR_DEVICE_KEY',
+          baseURL: 'https://your-api-endpoint.com',
+          publicFaceScanEncryptionKey:
+            '-----BEGIN PUBLIC KEY-----\n' +
+            'YOUR_PUBLIC_KEY_HERE' +
+            '\n-----END PUBLIC KEY-----',
+          productionKeyText: {
+            domains: 'your-domain.com',
+            expiryDate: '2026-12-31',
+            key: 'YOUR_PRODUCTION_KEY',
+          },
+        };
+
+        export const TOKEN = 'YOUR_FAD_SDK_TOKEN';
+
+        // Optional customization
+        export const CONFIGURATION = {
+          views: {
+            instructions: true,
+          },
+          customization: {
+            fadCustomization: {
+              colors: {
+                primary: '#A70635',
+                secondary: '#A70635',
+                tertiary: '#363636',
+                successful: '#5A9A92',
+              },
+            },
+          },
+        };
+        ```
+      </Tab>
+
+      <Tab title="JavaScript">
+        Create `constants.js`:
+
+        ```javascript
+        // Liveness-3D (FaceTec) credentials
+        export const CREDENTIALS = {
+          deviceKeyIdentifier: 'YOUR_DEVICE_KEY',
+          baseURL: 'https://your-api-endpoint.com',
+          publicFaceScanEncryptionKey:
+            '-----BEGIN PUBLIC KEY-----\n' +
+            'YOUR_PUBLIC_KEY_HERE' +
+            '\n-----END PUBLIC KEY-----',
+          productionKeyText: {
+            domains: 'your-domain.com',
+            expiryDate: '2026-12-31',
+            key: 'YOUR_PRODUCTION_KEY',
+          },
+        };
+
+        export const TOKEN = 'YOUR_FAD_SDK_TOKEN';
+
+        // Optional customization
+        export const CONFIGURATION = {
+          views: {
+            instructions: true,
+          },
+          customization: {
+            fadCustomization: {
+              colors: {
+                primary: '#A70635',
+                secondary: '#A70635',
+                tertiary: '#363636',
+                successful: '#5A9A92',
+              },
+            },
+          },
+        };
+        ```
+      </Tab>
+    </Tabs>
+
+    <Warning>
+      Replace the placeholder values with your actual credentials. Contact your FAD SDK provider to obtain these values.
+    </Warning>
+  </Step>
+
+  <Step title="Import and initialize the SDK">
+    Import FAD SDK and your credentials, then create an SDK instance.
+
+    <Tabs>
+      <Tab title="npm / TypeScript">
+        ```typescript
+        import FadSDK from '@fad-producto/fad-sdk';
+        import { CREDENTIALS, CONFIGURATION, TOKEN } from './constants';
+
+        async function initProcess() {
+          // Configure SDK options
+          const options = {
+            environment: FadSDK.getFadEnvironments().UATHA,
+          };
+
+          // Create SDK instance
+          const FAD_SDK = new FadSDK(TOKEN, options);
+
+          // SDK is now ready to use
+        }
+
+        initProcess();
+        ```
+      </Tab>
+
+      <Tab title="Vanilla JavaScript">
+        ```javascript
+        import FadSDK from './web-sdk/fad-sdk.min.js';
+        import { CREDENTIALS, CONFIGURATION, TOKEN } from './constants.js';
+
+        async function initProcess() {
+          // Configure SDK options
+          const options = {
+            environment: FadSDK.getFadEnvironments().UATHA,
+          };
+
+          // Create SDK instance
+          const FAD_SDK = new FadSDK(TOKEN, options);
+
+          // SDK is now ready to use
+        }
+
+        initProcess();
+        ```
+      </Tab>
+    </Tabs>
+
+    <Note>
+      The `getFadEnvironments()` method returns available environments (UATHA, PRODUCTION, etc.). Choose the appropriate environment for your use case.
+    </Note>
+  </Step>
+
+  <Step title="Start the liveness detection process">
+    Use the SDK instance to start the biometric process. All SDK methods return Promises, so use `async/await` or `.then()/.catch()`.
+
+    ```typescript
+    async function initProcess() {
+      const options = {
+        environment: FadSDK.getFadEnvironments().UATHA,
+      };
+
+      const FAD_SDK = new FadSDK(TOKEN, options);
+
+      try {
+        // Start the Liveness-3D process
+        const facetecResponse = await FAD_SDK.startFacetec(
+          CREDENTIALS,
+          CONFIGURATION
+        );
+
+        // Process completed successfully
+        console.log('Process completed');
+        console.log(facetecResponse);
+
+        // Extract results
+        const img = facetecResponse.data.auditTrail[0];
+        const imgLowQuality = facetecResponse.data.lowQualityAuditTrail[0];
+        const faceScan = facetecResponse.data.faceScan;
+
+        // Display results (see next step)
+      } catch (ex) {
+        // Handle errors (see step 4)
+        console.error(ex);
+      } finally {
+        // Always clean up resources
+        FAD_SDK.end();
+      }
+    }
+
+    initProcess();
+    ```
+
+    <Tip>
+      The response structure varies by module. Check the module-specific documentation for detailed response schemas.
+    </Tip>
+  </Step>
+
+  <Step title="Handle errors gracefully">
+    FAD SDK provides specific error codes for different failure scenarios. Handle these to improve user experience.
+
+    ```typescript
+    try {
+      const facetecResponse = await FAD_SDK.startFacetec(
+        CREDENTIALS,
+        CONFIGURATION
+      );
+      // ... handle success
+    } catch (ex) {
+      console.error(ex);
+
+      // Handle specific error codes
+      if (ex.code === FadSDK.Errors.Facetec.Session.CAMERA_NOT_RUNNING) {
+        alert('Camera not supported. Please try another device.');
+      } else if (ex.code === FadSDK.Errors.Facetec.Session.INITIALIZATION_NOT_COMPLETED) {
+        // Restart the component
+        console.log('Initialization failed, restarting...');
+      } else if (ex.code === FadSDK.Errors.Facetec.Status.TIMEOUT) {
+        alert('Process timed out. Please try again.');
+      } else {
+        // Generic error handling
+        alert(`An error occurred: ${JSON.stringify(ex)}`);
+      }
+    } finally {
+      FAD_SDK.end();
+    }
+    ```
+
+    ### Error Response Structure
+
+    All errors follow this structure:
+
+    ```typescript
+    interface ResponseError<T> {
+      code: T;      // Module-specific error code
+      error: string; // Human-readable error message
+    }
+    ```
+
+    <Note>
+      Each module has its own error codes. Consult the module-specific documentation for a complete list of error codes and their meanings.
+    </Note>
+  </Step>
+
+  <Step title="Display results in your UI">
+    Create a simple HTML structure to display the captured biometric data.
+
+    ```html
+    <!DOCTYPE html>
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>FAD SDK - Liveness Detection</title>
+      </head>
+      <body>
+        <h1>Liveness Detection</h1>
+        
+        <div id="container-result" style="display: none;">
+          <div>
+            <p><strong>Face Image (High Quality):</strong></p>
+            <img id="image-high" width="300px" alt="Face" />
+          </div>
+
+          <div>
+            <p><strong>Face Image (Low Quality):</strong></p>
+            <img id="image-low" width="300px" alt="Face Low Quality" />
+          </div>
+        </div>
+
+        <script src="app.js" type="module"></script>
+      </body>
+    </html>
+    ```
+
+    Update your JavaScript to populate the images:
+
+    ```javascript
+    try {
+      const facetecResponse = await FAD_SDK.startFacetec(
+        CREDENTIALS,
+        CONFIGURATION
+      );
+
+      console.log('Process completed');
+
+      // Extract image data
+      const img = facetecResponse.data.auditTrail[0];
+      const imgLowQuality = facetecResponse.data.lowQualityAuditTrail[0];
+
+      // Display results
+      const containerResult = document.getElementById('container-result');
+      const imageHigh = document.getElementById('image-high');
+      const imageLow = document.getElementById('image-low');
+
+      containerResult.style.display = 'flex';
+      imageHigh.src = 'data:image/png;base64,' + img;
+      imageLow.src = 'data:image/png;base64,' + imgLowQuality;
+    } catch (ex) {
+      // ... error handling
+    }
+    ```
+  </Step>
+
+  <Step title="Clean up resources">
+    Always call `end()` in the `finally` block to properly release resources:
+
+    ```javascript
+    try {
+      const response = await FAD_SDK.startFacetec(CREDENTIALS, CONFIGURATION);
+      // ... handle success
+    } catch (ex) {
+      // ... handle errors
+    } finally {
+      // CRITICAL: Always clean up
+      FAD_SDK.end();
+    }
+    ```
+
+    <Warning>
+      Failing to call `FAD_SDK.end()` may result in memory leaks and can prevent subsequent SDK operations from working correctly.
+    </Warning>
+  </Step>
+</Steps>
+
+---
+
+## Complete Example
+
+Here's the full implementation combining all steps:
+
+<CodeGroup>
+  ```typescript TypeScript (app.ts)
+  import FadSDK from '@fad-producto/fad-sdk';
+  import { CREDENTIALS, CONFIGURATION, TOKEN } from './constants';
+
+  async function initProcess() {
+    const options = {
+      environment: FadSDK.getFadEnvironments().UATHA,
+    };
+
+    const FAD_SDK = new FadSDK(TOKEN, options);
+
+    try {
+      const facetecResponse = await FAD_SDK.startFacetec(
+        CREDENTIALS,
+        CONFIGURATION
+      );
+
+      // PROCESS_COMPLETED
+      console.log('Process completed');
+      console.log(facetecResponse);
+
+      const img = facetecResponse.data.auditTrail[0];
+      const imgLowQuality = facetecResponse.data.lowQualityAuditTrail[0];
+      const faceScan = facetecResponse.data.faceScan;
+
+      // Display results
+      const containerResult = document.getElementById('container-result');
+      const imageId = document.getElementById('image-id') as HTMLImageElement;
+      const imageFace = document.getElementById('image-face') as HTMLImageElement;
+
+      containerResult.style.display = 'flex';
+      imageId.src = 'data:image/png;base64, ' + img;
+      imageFace.src = 'data:image/png;base64, ' + imgLowQuality;
+    } catch (ex) {
+      // PROCESS_ERROR
+      console.log(ex);
+      if (ex.code === FadSDK.Errors.Facetec.Session.CAMERA_NOT_RUNNING) {
+        alert('Camera not supported, try another device');
+      } else if (ex.code === FadSDK.Errors.Facetec.Session.INITIALIZATION_NOT_COMPLETED) {
+        // Restart component
+      } else {
+        console.log(JSON.stringify(ex));
+      }
+    } finally {
+      FAD_SDK.end();
+    }
+  }
+
+  initProcess();
+  ```
+
+  ```javascript JavaScript (app.js)
+  import FadSDK from './web-sdk/fad-sdk.min.js';
+  import { CREDENTIALS, CONFIGURATION, TOKEN } from './constants.js';
+
+  async function initProcess() {
+    const options = {
+      environment: FadSDK.getFadEnvironments().UATHA,
+    };
+
+    const FAD_SDK = new FadSDK(TOKEN, options);
+
+    try {
+      const moduleResponse = await FAD_SDK.startFacetec(
+        CREDENTIALS,
+        CONFIGURATION
+      );
+
+      // PROCESS_COMPLETED
+      console.log('Process completed');
+      console.log(moduleResponse);
+
+      const img = moduleResponse.data.auditTrail[0];
+      const imgLowQuality = moduleResponse.data.lowQualityAuditTrail[0];
+      const faceScan = moduleResponse.data.faceScan;
+
+      // Display results
+      const containerResult = document.getElementById('container-result');
+      const imageId = document.getElementById('image-id');
+      const imageFace = document.getElementById('image-face');
+
+      containerResult.style.display = 'flex';
+      imageId.src = 'data:image/png;base64, ' + img;
+      imageFace.src = 'data:image/png;base64, ' + imgLowQuality;
+    } catch (ex) {
+      // PROCESS_ERROR
+      console.log(ex);
+      if (ex.code === FadSDK.Errors.Facetec.Session.CAMERA_NOT_RUNNING) {
+        alert('Camera not supported, try another device');
+      } else if (ex.code === FadSDK.Errors.Facetec.Session.INITIALIZATION_NOT_COMPLETED) {
+        // Restart component
+      } else if (ex.code === FadSDK.Errors.Facetec.Status.TIMEOUT) {
+        // Restart component
+      } else {
+        alert(JSON.stringify(ex));
+      }
+    } finally {
+      FAD_SDK.end();
+    }
+  }
+
+  initProcess();
+  ```
+</CodeGroup>
+
+---
+
+## Common Patterns Across All Modules
+
+The pattern you just learned applies to all FAD SDK modules:
+
+<Steps>
+  <Step title="Initialize">
+    ```javascript
+    const FAD_SDK = new FadSDK(token, options);
+    ```
+  </Step>
+  
+  <Step title="Start Process">
+    ```javascript
+    const response = await FAD_SDK.startModuleName(credentials, config);
+    ```
+  </Step>
+  
+  <Step title="Handle Results">
+    ```javascript
+    // Access response.data for module-specific results
+    console.log(response.data);
+    ```
+  </Step>
+  
+  <Step title="Handle Errors">
+    ```javascript
+    catch (ex) {
+      // Check ex.code against FadSDK.Errors.ModuleName.*
+    }
+    ```
+  </Step>
+  
+  <Step title="Clean Up">
+    ```javascript
+    finally {
+      FAD_SDK.end();
+    }
+    ```
+  </Step>
+</Steps>
+
+---
+
+## Available SDK Methods
+
+Now that you understand the core pattern, explore other modules:
+
+| Method | Module | Description |
+|--------|--------|-------------|
+| `startRegula()` | Capture-id&R | Document capture with Regula |
+| `startAcuant()` | Capture-id&A | Document capture with Acuant |
+| `startFacetec()` | Liveness-3D | 3D liveness detection |
+| `startSignature()` | Signature | Signature capture with video |
+| `startVideoagreement()` | Videoagreement | Video recording with captions |
+| `startVideotaping()` | Videotaping | Video with ID detection |
+| `startCaptureId()` | Capture-id | Mexican document capture |
+| `startIdentyFace()` | Liveness-3D&I | Identy liveness detection |
+| `startIdentyFingerprints()` | Fingerprints&I | Fingerprint capture |
+| `startLivenessToc()` | Liveness&T | TOC liveness detection |
+
+<Note>
+  Each method requires module-specific credentials and configuration. Refer to individual module documentation for details.
+</Note>
+
+---
+
+## Try Another Module: Document Capture
+
+Let's quickly see how the same pattern applies to document capture:
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+import { TOKEN, CREDENTIALS, CONFIGURATION } from './capture-constants';
+
+async function captureDocument() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const idData = true;  // Extract OCR data
+    const idPhoto = true; // Extract face photo from ID
+
+    const regulaResponse = await FAD_SDK.startRegula(
+      CREDENTIALS,
+      FadSDK.Constants.Regula.CaptureType.CAMERA_SNAPSHOT,
+      idData,
+      idPhoto,
+      CONFIGURATION
+    );
+
+    if (regulaResponse.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+      alert('Module closed by the user');
+      return;
+    }
+
+    console.log('Document captured');
+    
+    // Access document images
+    const frontImage = regulaResponse.data.id.front;
+    const backImage = regulaResponse.data.id.back;
+    const facePhoto = regulaResponse.data.idPhoto;
+    const ocrData = regulaResponse.data.idData.ocr;
+
+    // Display in your UI
+    document.getElementById('id-front').src = frontImage;
+    document.getElementById('id-back').src = backImage;
+    document.getElementById('face-photo').src = facePhoto;
+    console.log('OCR:', ocrData);
+  } catch (ex) {
+    if (ex.code === FadSDK.Errors.Regula.CAMERA_PERMISSION_DENIED) {
+      alert('Camera permission denied');
+    } else if (ex.code === FadSDK.Errors.Regula.ID_PHOTO_NOT_FOUND) {
+      alert('Face photo not found on document');
+    } else if (ex.code === FadSDK.Errors.Regula.OCR_NOT_FOUND) {
+      alert('Could not extract OCR data');
+    } else {
+      alert(JSON.stringify(ex));
+    }
+  } finally {
+    FAD_SDK.end();
+  }
+}
+
+captureDocument();
+```
+
+---
+
+## Next Steps
+
+You now have a working FAD SDK integration! Here's what to explore next:
+
+<CardGroup cols={2}>
+  <Card title="Explore Modules" icon="grid" href="/modules/capture-id-r">
+    Learn about all available modules and their capabilities
+  </Card>
+  <Card title="Customization" icon="palette" href="/customization">
+    Customize colors, fonts, and UI to match your brand
+  </Card>
+  <Card title="Error Handling" icon="triangle-exclamation" href="/error-handling">
+    Deep dive into error codes and recovery strategies
+  </Card>
+  <Card title="Production Deployment" icon="rocket" href="/deployment">
+    Best practices for deploying to production
+  </Card>
+</CardGroup>
+
+---
+
+## Need Help?
+
+<Tip>
+  Check out the [example implementations](https://github.com/NAATTechnologies/Web/tree/master/examples) in the FAD SDK repository for more complete examples of each module.
+</Tip>
+
+<Warning>
+  Remember to replace all placeholder credentials with your actual production credentials before deploying to production. Never commit credentials to version control.
+</Warning>

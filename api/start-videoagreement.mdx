@@ -1,0 +1,259 @@
+---
+title: "startVideoagreement()"
+description: "Record a video of the user reading and accepting terms or agreements"
+---
+
+## Method Signature
+
+```typescript
+FAD_SDK.startVideoagreement(
+  legend: string,
+  configuration?: Configuration
+): Promise<VideoagreementResponse>
+```
+
+## Description
+
+The `startVideoagreement()` method initiates the video agreement module, which records the user reading and accepting specific terms, conditions, or declarations. The text is displayed on screen for the user to read aloud while being recorded.
+
+## Parameters
+
+<ParamField path="legend" type="string" required>
+  The text that the user must read aloud during the recording. This text will be displayed on screen for the user to follow.
+  
+  Example: "I, John Doe, with ID number 123456, declare that the information I have provided is true and accurate."
+</ParamField>
+
+<ParamField path="configuration" type="Configuration">
+  Optional configuration object for customizing the module's behavior and appearance
+  
+  <Expandable title="properties">
+    <ParamField path="allowClose" type="boolean">
+      Whether to allow users to close the module before completion (default: true)
+    </ParamField>
+    <ParamField path="views" type="object">
+      Control which views are displayed
+      - `instructions` - Show/hide instruction screen
+      - `preview` - Show/hide preview screen
+    </ParamField>
+    <ParamField path="selfie" type="object">
+      Selfie capture settings
+      - `captureSelfie` - Whether to capture a selfie (default: false)
+      - `imageType` - Image MIME type (e.g., 'image/png')
+      - `imageQuality` - Image quality from 0 to 1
+    </ParamField>
+    <ParamField path="timer" type="object">
+      Recording timer settings
+      - `recording.min` - Minimum recording time in seconds
+      - `recording.max` - Maximum recording time in seconds
+      - `faceUndetected` - Timeout in seconds when face is not detected
+    </ParamField>
+    <ParamField path="legend" type="object">
+      Legend display settings
+      - `speed` - Text scroll speed (use `FadSDK.Constants.Videoagreement.LegendSpeedMode.SLOW`, `MEDIUM`, or `FAST`)
+    </ParamField>
+    <ParamField path="customization" type="object">
+      Customize colors, fonts, legends, and styles for the module
+    </ParamField>
+    <ParamField path="pathDependencies" type="object">
+      Custom paths for images and resources
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Returns
+
+<ResponseField name="VideoagreementResponse" type="Promise<object>">
+  A promise that resolves with the video agreement module response
+  
+  <Expandable title="response properties">
+    <ResponseField name="event" type="string">
+      The event type - `MODULE_CLOSED` if user closed the module, or completion event
+    </ResponseField>
+    <ResponseField name="data" type="object">
+      The recorded video data
+      
+      <Expandable title="data properties">
+        <ResponseField name="video" type="Blob">
+          Video recording of the user reading the agreement
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Code Example
+
+<CodeGroup>
+```typescript TypeScript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+const CONFIGURATION = {
+  allowClose: true,
+  views: {
+    instructions: true,
+    preview: true,
+  },
+  selfie: {
+    captureSelfie: false,
+    imageType: 'image/png',
+    imageQuality: 1,
+  },
+  timer: {
+    recording: { min: 5, max: 40 },
+    faceUndetected: 5,
+  },
+  legend: {
+    speed: FadSDK.Constants.Videoagreement.LegendSpeedMode.SLOW
+  },
+  customization: {
+    fadCustomization: {
+      colors: {
+        primary: '#0066CC',
+      },
+      buttons: {
+        primary: {
+          backgroundColor: '#0066CC',
+          labelColor: '#ffffff',
+        },
+      },
+    },
+    moduleCustomization: {
+      legends: {
+        buttonRecord: 'Start recording',
+        buttonFinish: 'Finish',
+        acceptancetInstruction: 'Record the following text clearly and loudly',
+        recording: 'Recording',
+        focusface: 'Frame your face within the guide',
+      },
+      legendsInstructions: {
+        title: 'Video Agreement',
+        subtitle: 'Confirm by voice your acceptance of the document',
+        buttonNext: 'Continue',
+      },
+      legendsPreview: {
+        title: 'Video Agreement',
+        buttonRetry: 'Record again',
+        buttonNext: 'Confirm recording',
+      },
+    },
+  },
+};
+
+async function captureVideoAgreement() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const LEGEND = 'I, John Doe, born on June 20, with voter ID number: 123456789, ' +
+      'declare that I am Single, with monthly income of $15,667.21, ' +
+      'I have my own house or apartment, I currently have credit cards, ' +
+      'and I acknowledge that the information I have provided is truthful.';
+
+    const videoagreementResponse = await FAD_SDK.startVideoagreement(
+      LEGEND,
+      CONFIGURATION
+    );
+
+    if (videoagreementResponse.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+      console.log('Module closed by the user');
+      return;
+    }
+
+    // Process the results
+    console.log('Video agreement captured successfully');
+
+    // Create URL for the video blob
+    const videoUrl = URL.createObjectURL(videoagreementResponse.data.video);
+    console.log('Video URL:', videoUrl);
+
+    // Display in HTML video element
+    // document.getElementById('video-id').src = videoUrl;
+
+  } catch (error) {
+    if (error.code === FadSDK.Errors.Videoagreement.NOT_ACCEPT_CAMERA_PERMISSION) {
+      console.error('Camera permission not granted');
+    } else {
+      console.error('Error:', error);
+    }
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+
+```javascript JavaScript
+const FadSDK = require('@fad-producto/fad-sdk');
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+const CONFIGURATION = {
+  allowClose: true,
+  views: {
+    instructions: true,
+    preview: true,
+  },
+  timer: {
+    recording: { min: 5, max: 40 },
+    faceUndetected: 5,
+  },
+};
+
+async function captureVideoAgreement() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const LEGEND = 'I, John Doe, declare that the information I have provided is truthful.';
+
+    const videoagreementResponse = await FAD_SDK.startVideoagreement(
+      LEGEND,
+      CONFIGURATION
+    );
+
+    if (videoagreementResponse.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+      console.log('Module closed by the user');
+      return;
+    }
+
+    console.log('Video agreement captured successfully');
+    const videoUrl = URL.createObjectURL(videoagreementResponse.data.video);
+    console.log('Video URL:', videoUrl);
+
+  } catch (error) {
+    console.error('Error:', error);
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+</CodeGroup>
+
+## Error Handling
+
+The method may throw errors that can be identified using `FadSDK.Errors.Videoagreement`:
+
+- `NOT_ACCEPT_CAMERA_PERMISSION` - Camera permission was not granted
+
+See the [Videoagreement Error Codes](/api/errors/videoagreement) page for a complete list of error codes.
+
+<Note>
+  The video agreement module requires both camera and microphone permissions to function properly.
+</Note>
+
+<Note>
+  Always call `FAD_SDK.end()` in a `finally` block to properly clean up resources after the module completes or fails.
+</Note>
+
+## Related Methods
+
+- [startSignature()](/api/start-signature) - Capture digital signature with face video
+- [startVideotaping()](/api/start-videotaping) - Capture video with ID presentation

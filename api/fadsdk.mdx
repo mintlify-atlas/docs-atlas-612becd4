@@ -1,0 +1,419 @@
+---
+title: FadSDK Class
+description: Main SDK class for integrating FAD biometric and document capture modules
+---
+
+## Overview
+
+The `FadSDK` class is the entry point for integrating FAD's biometric and document capture capabilities into your web application. It provides methods for various modules including document capture, liveness detection, signature capture, and more.
+
+## Installation
+
+<CodeGroup>
+```bash npm
+npm install @fad-producto/fad-sdk
+```
+
+```bash Script Tag
+# Include the minified SDK file in your project
+<script src="fad-sdk.min.js" type="module"></script>
+```
+</CodeGroup>
+
+## Import
+
+<CodeGroup>
+```javascript ES Module
+import FadSDK from '@fad-producto/fad-sdk';
+```
+
+```javascript Script
+import FadSDK from './fad-sdk.min.js';
+```
+</CodeGroup>
+
+## Basic Usage
+
+```javascript
+import FadSDK from '@fad-producto/fad-sdk';
+
+// Initialize SDK
+const options = {
+  environment: FadSDK.getFadEnvironments().UATHA
+};
+
+const FAD_SDK = new FadSDK(token, options);
+
+try {
+  // Start a module process
+  const response = await FAD_SDK.startRegula(
+    credentials,
+    FadSDK.Constants.Regula.CaptureType.DOCUMENT_READER,
+    true,  // idData
+    true,  // idPhoto
+    configuration
+  );
+  
+  console.log('Process completed:', response.data);
+} catch (error) {
+  console.error('Process error:', error);
+} finally {
+  FAD_SDK.end();
+}
+```
+
+## Static Properties
+
+### version
+
+The current version of the SDK.
+
+```javascript
+FadSDK.version // "3.0.0"
+```
+
+### Constants
+
+Namespace containing constant values for SDK configuration. See [Constants](/api/constants) for details.
+
+```javascript
+FadSDK.Constants.EventModule.PROCESS_COMPLETED
+FadSDK.Constants.Regula.CaptureType.DOCUMENT_READER
+FadSDK.Constants.Facetec.ProcessType.VALIDATION
+```
+
+### Errors
+
+Namespace containing error codes for all modules.
+
+```javascript
+FadSDK.Errors.Regula.CAMERA_PERMISSION_DENIED
+FadSDK.Errors.Facetec.Session.CAMERA_NOT_RUNNING
+FadSDK.Errors.Signature.NOT_ACCEPT_CAMERA_PERMISSION
+```
+
+## Static Methods
+
+### getFadEnvironments()
+
+Returns available environment options for SDK initialization.
+
+```javascript
+const environments = FadSDK.getFadEnvironments();
+// { UATHA: 2, PROD: 3 }
+```
+
+See [Environments](/api/environments) for details.
+
+## Instance Methods
+
+### Core Module Methods
+
+<CardGroup cols={2}>
+  <Card title="startRegula()" icon="id-card" href="#startregula">
+    Capture and process identity documents (Capture-id&R)
+  </Card>
+  <Card title="startAcuant()" icon="id-card-clip" href="#startacuant">
+    Document capture with Acuant (Capture-id&A)
+  </Card>
+  <Card title="startFacetec()" icon="face-smile" href="#startfacetec">
+    3D liveness detection (Liveness-3D)
+  </Card>
+  <Card title="startSignature()" icon="signature" href="#startsignature">
+    Signature capture with video recording
+  </Card>
+  <Card title="startVideoagreement()" icon="video" href="#startvideoagreement">
+    Video agreement recording
+  </Card>
+  <Card title="startVideotaping()" icon="camera" href="#startvideotaping">
+    Video recording with face and ID detection
+  </Card>
+</CardGroup>
+
+### startRegula()
+
+Captures and processes identity documents using Regula technology.
+
+```typescript
+startRegula(
+  credentials: RegulaCredentials,
+  captureType: CaptureType,
+  idData: boolean,
+  idPhoto: boolean,
+  configuration?: Configuration
+): Promise<RegulaResponse>
+```
+
+<ParamField path="credentials" type="object" required>
+  Regula API credentials
+  <Expandable title="properties">
+    <ParamField path="license" type="string" required>
+      Regula license key
+    </ParamField>
+    <ParamField path="apiBasePath" type="string" required>
+      Regula API base URL
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="captureType" type="string" required>
+  Type of capture mode: `CAMERA_SNAPSHOT` or `DOCUMENT_READER`
+</ParamField>
+
+<ParamField path="idData" type="boolean" required>
+  Whether to extract OCR data from the document
+</ParamField>
+
+<ParamField path="idPhoto" type="boolean" required>
+  Whether to extract the face photo from the document
+</ParamField>
+
+<ParamField path="configuration" type="object">
+  Optional UI and behavior customization
+</ParamField>
+
+#### Example
+
+```javascript
+const credentials = {
+  license: 'YOUR_REGULA_LICENSE',
+  apiBasePath: 'YOUR_API_BASE_PATH'
+};
+
+const response = await FAD_SDK.startRegula(
+  credentials,
+  FadSDK.Constants.Regula.CaptureType.DOCUMENT_READER,
+  true,  // get OCR data
+  true,  // get ID photo
+  configuration
+);
+
+if (response.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+  console.log('User closed the module');
+} else {
+  console.log('Document front:', response.data.id.front);
+  console.log('Document back:', response.data.id.back);
+  console.log('Face photo:', response.data.idPhoto);
+  console.log('OCR data:', response.data.idData.ocr);
+}
+```
+
+### startAcuant()
+
+Captures and processes identity documents using Acuant technology.
+
+```typescript
+startAcuant(
+  credentials: AcuantCredentials,
+  idData: boolean,
+  idPhoto: boolean,
+  manualCapture: boolean,
+  configuration?: Configuration
+): Promise<AcuantResponse>
+```
+
+### startFacetec()
+
+Performs 3D liveness detection using FaceTec technology.
+
+```typescript
+startFacetec(
+  credentials: FacetecCredentials,
+  configuration?: Configuration
+): Promise<FacetecResponse>
+```
+
+#### Example
+
+```javascript
+const credentials = {
+  // FaceTec credentials
+};
+
+const response = await FAD_SDK.startFacetec(credentials, configuration);
+
+console.log('Audit trail:', response.data.auditTrail);
+console.log('Face scan:', response.data.faceScan);
+```
+
+### startSignature()
+
+Captures signature with optional video recording.
+
+```typescript
+startSignature(
+  configuration?: Configuration
+): Promise<SignatureResponse>
+```
+
+#### Example
+
+```javascript
+const response = await FAD_SDK.startSignature(configuration);
+
+if (response.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+  console.log('User closed the module');
+} else {
+  console.log('Signature image:', response.data.imageSignature);
+  console.log('Face video:', response.data.videoFace);
+  console.log('Signature video:', response.data.videoSignature);
+}
+```
+
+### startVideoagreement()
+
+Records a video agreement with face detection.
+
+```typescript
+startVideoagreement(
+  legend: string,
+  configuration?: Configuration
+): Promise<VideoagreementResponse>
+```
+
+### startVideotaping()
+
+Records video with face and ID detection.
+
+```typescript
+startVideotaping(
+  legend: string,
+  identifications: string[],
+  configuration?: Configuration
+): Promise<VideotapingResponse>
+```
+
+### Additional Methods
+
+<Accordion title="Other Module Methods">
+
+#### startCaptureId()
+
+Captures Mexican identification documents (IFE, INE, Passport).
+
+```typescript
+startCaptureId(configuration?: Configuration): Promise<CaptureIdResponse>
+```
+
+#### startIdentyFace()
+
+Performs liveness detection using Identy technology.
+
+```typescript
+startIdentyFace(
+  credentials: IdentyCredentials,
+  configuration?: Configuration
+): Promise<IdentyFaceResponse>
+```
+
+#### startIdentyFingerprints()
+
+Captures fingerprints.
+
+```typescript
+startIdentyFingerprints(
+  detectionModes: DetectionModes,
+  credentials: IdentyCredentials,
+  configuration?: Configuration
+): Promise<IdentyFingerprintsResponse>
+```
+
+#### startLivenessToc()
+
+Performs liveness detection using TOC technology.
+
+```typescript
+startLivenessToc(configuration?: Configuration): Promise<LivenessTocResponse>
+```
+
+#### startFadWeb4()
+
+Starts the FAD Web 4 process for document signing.
+
+```typescript
+startFadWeb4(ticket: string): Promise<FadWeb4Response>
+```
+
+#### startBiometrics()
+
+Starts the biometrics validation process.
+
+```typescript
+startBiometrics(ticket: string): Promise<BiometricsResponse>
+```
+
+#### startValidationId()
+
+Starts the ID validation process.
+
+```typescript
+startValidationId(
+  identificationData: IdentificationData,
+  configuration?: Configuration
+): Promise<ValidationIdResponse>
+```
+
+</Accordion>
+
+### end()
+
+Cleans up SDK resources and removes the iframe from the DOM. Always call this method when the process is complete or if an error occurs.
+
+```javascript
+FAD_SDK.end();
+```
+
+<Warning>
+  Always call `end()` in a `finally` block to ensure proper cleanup even if errors occur.
+</Warning>
+
+## Response Structure
+
+All module methods return a Promise that resolves with a response object:
+
+<ResponseField name="event" type="string">
+  Event type: `PROCESS_COMPLETED` or `MODULE_CLOSED`
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Module-specific response data (only present when event is `PROCESS_COMPLETED`)
+</ResponseField>
+
+## Error Handling
+
+All methods throw errors with a consistent structure:
+
+```javascript
+try {
+  const response = await FAD_SDK.startRegula(...);
+} catch (error) {
+  console.error('Error code:', error.code);
+  console.error('Error message:', error.error);
+  
+  if (error.code === FadSDK.Errors.Regula.CAMERA_PERMISSION_DENIED) {
+    // Handle camera permission error
+  }
+}
+```
+
+<ResponseField name="code" type="number | string">
+  Error code specific to the module. See the Errors namespace for all codes.
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Human-readable error message
+</ResponseField>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Constructor" icon="hammer" href="/api/constructor">
+    Learn about SDK initialization options
+  </Card>
+  <Card title="Constants" icon="brackets-curly" href="/api/constants">
+    Explore available constants and enums
+  </Card>
+  <Card title="Environments" icon="server" href="/api/environments">
+    Understand environment configuration
+  </Card>
+</CardGroup>

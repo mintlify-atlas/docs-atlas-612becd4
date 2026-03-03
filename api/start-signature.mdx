@@ -1,0 +1,243 @@
+---
+title: "startSignature()"
+description: "Capture a digital signature with synchronized face video recording"
+---
+
+## Method Signature
+
+```typescript
+FAD_SDK.startSignature(
+  configuration?: Configuration
+): Promise<SignatureResponse>
+```
+
+## Description
+
+The `startSignature()` method initiates the signature capture module, which simultaneously records the user's face and their signature. This provides a secure way to capture digital signatures with biometric verification.
+
+## Parameters
+
+<ParamField path="configuration" type="Configuration">
+  Optional configuration object for customizing the module's behavior and appearance
+  
+  <Expandable title="properties">
+    <ParamField path="allowClose" type="boolean">
+      Whether to allow users to close the module before completion (default: true)
+    </ParamField>
+    <ParamField path="views" type="object">
+      Control which views are displayed
+      - `instructions` - Show/hide instruction screen
+      - `preview` - Show/hide preview screen
+    </ParamField>
+    <ParamField path="selfie" type="object">
+      Selfie capture settings
+      - `captureSelfie` - Whether to capture a selfie (default: false)
+      - `imageType` - Image MIME type (e.g., 'image/png')
+      - `imageQuality` - Image quality from 0 to 1
+    </ParamField>
+    <ParamField path="timer" type="object">
+      Recording timer settings
+      - `recording.min` - Minimum recording time in seconds
+      - `recording.max` - Maximum recording time in seconds
+      - `faceUndetected` - Timeout in seconds when face is not detected
+    </ParamField>
+    <ParamField path="customization" type="object">
+      Customize colors, fonts, legends, and styles for the module
+    </ParamField>
+    <ParamField path="pathDependencies" type="object">
+      Custom paths for images and resources
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Returns
+
+<ResponseField name="SignatureResponse" type="Promise<object>">
+  A promise that resolves with the signature module response
+  
+  <Expandable title="response properties">
+    <ResponseField name="event" type="string">
+      The event type - `MODULE_CLOSED` if user closed the module, or completion event
+    </ResponseField>
+    <ResponseField name="data" type="object">
+      The captured signature and video data
+      
+      <Expandable title="data properties">
+        <ResponseField name="videoFace" type="Blob">
+          Video recording of the user's face during signature
+        </ResponseField>
+        <ResponseField name="videoSignature" type="Blob">
+          Video recording of the signature being created
+        </ResponseField>
+        <ResponseField name="imageSignature" type="string">
+          The signature image (base64 encoded)
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Code Example
+
+<CodeGroup>
+```typescript TypeScript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+const CONFIGURATION = {
+  allowClose: true,
+  views: {
+    instructions: true,
+    preview: true,
+  },
+  selfie: {
+    captureSelfie: false,
+    imageType: 'image/png',
+    imageQuality: 1,
+  },
+  timer: {
+    recording: { min: 2, max: 15 },
+    faceUndetected: 5,
+  },
+  customization: {
+    fadCustomization: {
+      colors: {
+        succesful: '#5A9A92',
+      },
+      buttons: {
+        primary: {
+          backgroundColor: '#0066CC',
+          labelColor: '#ffffff',
+        },
+      },
+    },
+    moduleCustomization: {
+      legends: {
+        tapInstruction: 'Tap the box to start signing',
+        buttonFinish: 'Finish',
+        recording: 'Recording',
+        focusFace: 'Frame your face within the guide',
+        signNowHere: 'Sign here now',
+      },
+      legendsInstructions: {
+        title: 'Video Signature',
+        subtitle: 'Frame your face within the guide and sign in the box',
+        buttonNext: 'Continue',
+      },
+      legendsPreview: {
+        title: 'Signature',
+        buttonRetry: 'Sign again',
+        buttonNext: 'Confirm signature',
+      },
+    },
+  },
+};
+
+async function captureSignature() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const signatureResponse = await FAD_SDK.startSignature(CONFIGURATION);
+
+    if (signatureResponse.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+      console.log('Module closed by the user');
+      return;
+    }
+
+    // Process the results
+    console.log('Signature captured successfully');
+
+    // Create URLs for the video blobs
+    const faceVideoUrl = URL.createObjectURL(signatureResponse.data.videoFace);
+    const signatureVideoUrl = URL.createObjectURL(signatureResponse.data.videoSignature);
+    
+    console.log('Face video URL:', faceVideoUrl);
+    console.log('Signature video URL:', signatureVideoUrl);
+    console.log('Signature image:', signatureResponse.data.imageSignature);
+
+    // Display in HTML elements
+    // document.getElementById('face-video').src = faceVideoUrl;
+    // document.getElementById('signature-video').src = signatureVideoUrl;
+    // document.getElementById('signature-img').src = signatureResponse.data.imageSignature;
+
+  } catch (error) {
+    if (error.code === FadSDK.Errors.Signature.NOT_ACCEPT_CAMERA_PERMISSION) {
+      console.error('Camera permission not granted');
+    } else {
+      console.error('Error:', error);
+    }
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+
+```javascript JavaScript
+const FadSDK = require('@fad-producto/fad-sdk');
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+const CONFIGURATION = {
+  allowClose: true,
+  views: {
+    instructions: true,
+    preview: true,
+  },
+  timer: {
+    recording: { min: 2, max: 15 },
+    faceUndetected: 5,
+  },
+};
+
+async function captureSignature() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const signatureResponse = await FAD_SDK.startSignature(CONFIGURATION);
+
+    if (signatureResponse.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+      console.log('Module closed by the user');
+      return;
+    }
+
+    console.log('Signature captured successfully');
+    console.log(signatureResponse.data);
+
+  } catch (error) {
+    console.error('Error:', error);
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+</CodeGroup>
+
+## Error Handling
+
+The method may throw errors that can be identified using `FadSDK.Errors.Signature`:
+
+- `NOT_ACCEPT_CAMERA_PERMISSION` - Camera permission was not granted
+
+See the [Signature Error Codes](/api/errors/signature) page for a complete list of error codes.
+
+<Note>
+  The signature module requires both camera and microphone permissions to function properly.
+</Note>
+
+<Note>
+  Always call `FAD_SDK.end()` in a `finally` block to properly clean up resources after the module completes or fails.
+</Note>
+
+## Related Methods
+
+- [startVideoagreement()](/api/start-videoagreement) - Capture video agreement with spoken consent
+- [startVideotaping()](/api/start-videotaping) - Capture video with ID presentation

@@ -1,0 +1,149 @@
+---
+title: "FAD SDK - Identity Verification & Biometric Solutions"
+description: "FAD SDK is a powerful web SDK that enables developers to integrate biometric authentication, document capture, liveness detection, and signature functionality into their mobile web applications."
+---
+
+# Welcome to FAD SDK
+
+FAD SDK v3.0.0 is a comprehensive JavaScript library that empowers developers to build secure identity verification workflows with biometric authentication, document processing, and digital signature capabilities.
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Get started by installing FAD SDK via npm or vanilla JavaScript
+  </Card>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Build your first biometric authentication flow in minutes
+  </Card>
+  <Card title="Capture-id&R" icon="id-card" href="/modules/capture-id-r">
+    Capture and process identity documents with OCR extraction
+  </Card>
+  <Card title="Liveness-3D" icon="face-smile" href="/modules/liveness-3d">
+    Advanced 3D liveness detection to prevent spoofing attacks
+  </Card>
+  <Card title="Signature" icon="signature" href="/modules/signature">
+    Digital signature pad with face detection and video recording
+  </Card>
+  <Card title="Videoagreement" icon="video" href="/modules/videoagreement">
+    Record video agreements with face detection and karaoke-style captions
+  </Card>
+</CardGroup>
+
+## What You Can Build
+
+FAD SDK provides modular functionality to build complete identity verification solutions:
+
+### Document Capture & Processing
+- Capture identity documents (ID cards, passports) with automatic quality checks
+- Extract OCR data from documents
+- Classify document types automatically
+- Validate document authenticity
+
+### Biometric Authentication
+- 3D liveness detection to prevent photo, video, and mask spoofing
+- Facial recognition and matching
+- Fingerprint capture and verification
+- Anti-spoofing technology
+
+### Digital Workflows
+- Electronic signature capture with biometric binding
+- Video recording for compliance and audit trails
+- Agreement recording with synchronized captions
+- Face detection during video capture
+
+## Core Features
+
+<AccordionGroup>
+  <Accordion title="Multiple Integration Methods">
+    Install via npm for modern JavaScript frameworks or use the standalone JavaScript file for vanilla implementations. Full TypeScript support included.
+  </Accordion>
+  
+  <Accordion title="Modular Architecture">
+    Use only the modules you need. Each module is self-contained and can be integrated independently, from document capture to liveness detection.
+  </Accordion>
+  
+  <Accordion title="Production-Ready">
+    Built for enterprise-grade applications with comprehensive error handling, retry mechanisms, and customizable UI components.
+  </Accordion>
+  
+  <Accordion title="Extensive Customization">
+    Customize colors, fonts, buttons, legends, and UI flows to match your brand identity and user experience requirements.
+  </Accordion>
+</AccordionGroup>
+
+## Hardware Requirements
+
+The hardware requirements vary depending on the module you're using:
+
+<Note>
+  **Global Requirements:**
+  - RAM: 4GB minimum
+</Note>
+
+<Card title="Camera Modules" icon="camera">
+  - Front camera: 7 MP or higher
+  - Back camera: 12 MP or higher
+  - Browser support for [getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
+  - Browser support for [WebAssembly (WASM)](https://developer.mozilla.org/en-US/docs/WebAssembly)
+</Card>
+
+<Card title="Video Recording Modules" icon="video">
+  - Front camera: 7 MP or higher
+  - Back camera: 12 MP or higher
+  - Browser support for [MediaRecorder API](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder)
+</Card>
+
+## Available Modules
+
+FAD SDK includes the following specialized modules:
+
+| Module | Description |
+|--------|-------------|
+| **Capture-id&R** | Document capture with OCR extraction and classification |
+| **Capture-id&A** | Advanced document capture with alerts for expiration dates, document validation |
+| **Liveness-3D** | 3D liveness detection with anti-spoofing (photos, videos, masks) |
+| **Signature** | Signature pad with face detection and dual video recording |
+| **Videoagreement** | Face-detected video recording with karaoke-style captions |
+| **Videotaping** | Video recording with ID detection and karaoke captions |
+| **Capture-id** | Mexican document capture (IFE, INE, Passport) with OCR |
+| **Liveness-3D&I** | Liveness detection powered by Identy |
+| **Fingerprints&I** | Fingerprint capture and verification |
+| **Liveness&T** | Liveness detection powered by TOC |
+| **Fad Web 4** | Document signing workflows |
+| **Biometrics by steps** | Step-by-step biometric validation process |
+
+## Getting Started
+
+Ready to integrate FAD SDK into your application?
+
+<Steps>
+  <Step title="Install the SDK">
+    Choose your installation method: [npm](/installation) or [vanilla JavaScript](/installation)
+  </Step>
+  
+  <Step title="Get Your Credentials">
+    Obtain your API token and module-specific credentials from your FAD SDK dashboard
+  </Step>
+  
+  <Step title="Follow the Quick Start">
+    Build your first integration using our [Quick Start guide](/quickstart)
+  </Step>
+  
+  <Step title="Explore Modules">
+    Dive into specific module documentation to customize your implementation
+  </Step>
+</Steps>
+
+<Warning>
+  FAD SDK requires proper credentials and configuration for each module. Contact your FAD SDK provider to obtain the necessary authentication tokens and module-specific credentials.
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="View Installation Guide" icon="download" href="/installation">
+    Install FAD SDK in your project
+  </Card>
+  <Card title="Try the Quick Start" icon="code" href="/quickstart">
+    Build a working example in 5 minutes
+  </Card>
+</CardGroup>

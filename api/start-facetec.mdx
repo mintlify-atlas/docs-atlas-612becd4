@@ -1,0 +1,244 @@
+---
+title: "startFacetec()"
+description: "Perform 3D facial liveness detection and biometric capture using FaceTec technology"
+---
+
+## Method Signature
+
+```typescript
+FAD_SDK.startFacetec(
+  credentials: FacetecCredentials,
+  configuration?: Configuration
+): Promise<FacetecResponse>
+```
+
+## Description
+
+The `startFacetec()` method initiates the FaceTec 3D liveness detection module. This advanced biometric verification technology ensures that a live person is present by analyzing 3D facial features and movements.
+
+## Parameters
+
+<ParamField path="credentials" type="FacetecCredentials" required>
+  FaceTec service credentials and configuration
+  
+  <Expandable title="properties">
+    <ParamField path="deviceKeyIdentifier" type="string" required>
+      Your FaceTec device key identifier
+    </ParamField>
+    <ParamField path="baseURL" type="string" required>
+      The base URL for FaceTec services
+    </ParamField>
+    <ParamField path="publicFaceScanEncryptionKey" type="string" required>
+      Public key for encrypting face scan data (PEM format)
+    </ParamField>
+    <ParamField path="productionKeyText" type="object" required>
+      Production key information
+      - `domains` - Authorized domains
+      - `expiryDate` - Key expiry date (YYYY-MM-DD format)
+      - `key` - Production key
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="configuration" type="Configuration">
+  Optional configuration object for customizing the module's behavior and appearance
+  
+  <Expandable title="properties">
+    <ParamField path="views" type="object">
+      Control which views are displayed
+      - `instructions` - Show/hide instruction screen
+    </ParamField>
+    <ParamField path="customization" type="object">
+      Customize colors, fonts, legends, and styles for the FaceTec interface
+      - `fadCustomization` - General FAD SDK customization (colors, buttons, fonts)
+      - `moduleCustomization` - FaceTec-specific customization (legends, styles)
+    </ParamField>
+    <ParamField path="pathDependencies" type="object">
+      Custom paths for images and resources
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Returns
+
+<ResponseField name="FacetecResponse" type="Promise<object>">
+  A promise that resolves with the FaceTec module response
+  
+  <Expandable title="response properties">
+    <ResponseField name="event" type="string">
+      The event type (e.g., `MODULE_CLOSED` if user closed the module)
+    </ResponseField>
+    <ResponseField name="data" type="object">
+      The captured biometric data
+      
+      <Expandable title="data properties">
+        <ResponseField name="faceScan" type="string">
+          The encrypted 3D face scan data
+        </ResponseField>
+        <ResponseField name="auditTrail" type="array">
+          Array of high-quality audit trail images (base64 encoded)
+        </ResponseField>
+        <ResponseField name="lowQualityAuditTrail" type="array">
+          Array of low-quality audit trail images for preview (base64 encoded)
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Code Example
+
+<CodeGroup>
+```typescript TypeScript
+import FadSDK from '@fad-producto/fad-sdk';
+
+const CREDENTIALS = {
+  deviceKeyIdentifier: 'YOUR_DEVICE_KEY',
+  baseURL: 'YOUR_BASE_URL',
+  publicFaceScanEncryptionKey:
+    '-----BEGIN PUBLIC KEY-----\n' +
+    'YOUR_PUBLIC_KEY_HERE' +
+    '\n-----END PUBLIC KEY-----',
+  productionKeyText: {
+    domains: 'yourdomain.com',
+    expiryDate: '2025-12-31',
+    key: 'YOUR_PRODUCTION_KEY',
+  },
+};
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+const CONFIGURATION = {
+  views: {
+    instructions: true,
+  },
+  customization: {
+    fadCustomization: {
+      colors: {
+        primary: '#0066CC',
+        secondary: '#0066CC',
+        tertiary: '#363636',
+        succesful: '#5A9A92',
+      },
+      buttons: {
+        primary: {
+          backgroundColor: '#0066CC',
+          labelColor: '#ffffff',
+        },
+      },
+    },
+    moduleCustomization: {
+      legends: {
+        facetec: {
+          instructionsHeaderReadyDesktop: 'Facial Biometry',
+          instructionsMessageReadyDesktop: 'Frame your face in the guide and click the button to continue',
+          actionImReady: 'Continue',
+          feedbackCenterFace: 'Center your face',
+          feedbackFaceNotFound: 'Frame your face',
+        },
+      },
+      legendsInstructions: {
+        title: 'Liveness Check',
+        subtitle: 'Frame your face in the guide',
+        buttonNext: 'Continue',
+      },
+    },
+  },
+};
+
+async function performLivenessCheck() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const facetecResponse = await FAD_SDK.startFacetec(
+      CREDENTIALS,
+      CONFIGURATION
+    );
+
+    // Process the results
+    console.log('Face scan:', facetecResponse.data.faceScan);
+    console.log('Audit trail images:', facetecResponse.data.auditTrail);
+    
+    // Display the first audit trail image
+    const firstImage = facetecResponse.data.auditTrail[0];
+    console.log('First audit image:', 'data:image/png;base64,' + firstImage);
+
+  } catch (error) {
+    if (error.code === FadSDK.Errors.Facetec.Session.CAMERA_NOT_RUNNING) {
+      console.error('Camera is not supported or not running');
+    } else if (error.code === FadSDK.Errors.Facetec.Session.INITIALIZATION_NOT_COMPLETED) {
+      console.error('FaceTec initialization not completed');
+    } else {
+      console.error('Error:', error);
+    }
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+
+```javascript JavaScript
+const FadSDK = require('@fad-producto/fad-sdk');
+
+const CREDENTIALS = {
+  deviceKeyIdentifier: 'YOUR_DEVICE_KEY',
+  baseURL: 'YOUR_BASE_URL',
+  publicFaceScanEncryptionKey:
+    '-----BEGIN PUBLIC KEY-----\n' +
+    'YOUR_PUBLIC_KEY_HERE' +
+    '\n-----END PUBLIC KEY-----',
+  productionKeyText: {
+    domains: 'yourdomain.com',
+    expiryDate: '2025-12-31',
+    key: 'YOUR_PRODUCTION_KEY',
+  },
+};
+
+const TOKEN = 'YOUR_FAD_TOKEN';
+
+async function performLivenessCheck() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(TOKEN, options);
+  
+  try {
+    const facetecResponse = await FAD_SDK.startFacetec(CREDENTIALS);
+    console.log('Liveness check completed successfully');
+    console.log(facetecResponse.data);
+  } catch (error) {
+    console.error('Error:', error);
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+</CodeGroup>
+
+## Error Handling
+
+The method may throw errors that can be identified using `FadSDK.Errors.Facetec`:
+
+- `Session.CAMERA_NOT_RUNNING` - Camera is not running or not supported
+- `Session.INITIALIZATION_NOT_COMPLETED` - FaceTec SDK initialization failed
+- Additional session-related errors for various failure scenarios
+
+See the [FaceTec Error Codes](/api/errors/facetec) page for a complete list of error codes.
+
+<Note>
+  FaceTec requires HTTPS in production environments and specific browser permissions for camera access.
+</Note>
+
+<Note>
+  Always call `FAD_SDK.end()` in a `finally` block to properly clean up resources after the module completes or fails.
+</Note>
+
+## Related Methods
+
+- [startLivenessToc()](/api/start-liveness-toc) - Alternative liveness detection using TOC technology
+- [startIdentyFace()](/api/start-identy-face) - Face capture with Identy technology
