@@ -83,7 +83,9 @@
               "api/start-capture-id",
               "api/start-identy-face",
               "api/start-identy-fingerprints",
-              "api/start-liveness-toc"
+              "api/start-liveness-toc",
+              "api/start-fadweb4",
+              "api/start-biometrics"
             ]
           },
           {

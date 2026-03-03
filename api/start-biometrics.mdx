@@ -1,0 +1,167 @@
+---
+title: startBiometrics()
+description: Execute step-by-step biometric validation workflows
+---
+
+## Method Signature
+
+```typescript
+FAD_SDK.startBiometrics(idValidation: string): Promise<BiometricsResponse>
+```
+
+Initiates a step-by-step biometric validation workflow that guides users through multiple verification stages with granular control over each step.
+
+## Parameters
+
+<ParamField path="idValidation" type="string" required>
+  The validation identifier that determines which biometric validation workflow to execute. This ID is configured in your FAD SDK dashboard and defines the sequence of validation steps.
+</ParamField>
+
+## Return Value
+
+Returns a Promise that resolves to a `BiometricsResponse` object containing the validation results from all steps.
+
+<ResponseField name="data" type="object">
+  The biometric validation results
+  
+  <Expandable title="properties">
+    <ResponseField name="steps" type="array">
+      Array of results from each validation step executed
+    </ResponseField>
+    
+    <ResponseField name="validationId" type="string">
+      The ID of the validation workflow that was executed
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Overall validation status (PASSED, FAILED, INCOMPLETE)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="event" type="string">
+  Event type indicating validation completion or user action
+  - `FadSDK.Constants.EventModule.PROCESS_COMPLETED` - Validation completed
+  - `FadSDK.Constants.EventModule.MODULE_CLOSED` - User closed the validation
+</ResponseField>
+
+## Usage Example
+
+```typescript
+import FadSDK from '@fad-producto/fad-sdk';
+
+async function runBiometricValidation() {
+  const options = {
+    environment: FadSDK.getFadEnvironments().UATHA
+  };
+
+  const FAD_SDK = new FadSDK(null, options);
+  
+  try {
+    // Validation ID configured in your dashboard
+    const idValidation = 'kyc-validation-001';
+    
+    const result = await FAD_SDK.startBiometrics(idValidation);
+    
+    if (result.event === FadSDK.Constants.EventModule.MODULE_CLOSED) {
+      console.log('User cancelled validation');
+      return;
+    }
+    
+    // Process validation results
+    console.log('Validation status:', result.data.status);
+    console.log('Step results:', result.data.steps);
+    
+  } catch (error) {
+    console.error('Validation error:', error);
+  } finally {
+    FAD_SDK.end();
+  }
+}
+```
+
+## How It Works
+
+The Biometrics by Steps workflow provides granular control over multi-step validation:
+
+<Steps>
+  <Step title="Configure Validation Workflow">
+    Define the sequence of biometric validation steps in your FAD SDK dashboard (e.g., document capture → face liveness → fingerprint)
+  </Step>
+  
+  <Step title="Initialize with Validation ID">
+    Call `startBiometrics()` with the validation ID that identifies your configured workflow
+  </Step>
+  
+  <Step title="Execute Steps Sequentially">
+    Users are guided through each validation step with clear instructions and feedback
+  </Step>
+  
+  <Step title="Collect Results">
+    Results from each step are aggregated and returned with pass/fail status for each stage
+  </Step>
+</Steps>
+
+## Validation Workflow Steps
+
+Common steps that can be included in a validation workflow:
+
+| Step Type | Description | Typical Use |
+|-----------|-------------|-------------|
+| Document Capture | Capture and verify ID documents | Identity verification |
+| Face Liveness | Verify the user is present and not spoofed | Anti-spoofing |
+| Face Match | Compare document photo with live selfie | Identity matching |
+| Fingerprint Capture | Capture biometric fingerprints | High-security verification |
+| Signature Capture | Capture digital signature | Legal consent |
+| Video Agreement | Record video consent | Regulatory compliance |
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Progressive KYC" icon="list-check">
+    Break complex KYC into manageable steps with clear progress tracking
+  </Card>
+  
+  <Card title="Conditional Validation" icon="code-branch">
+    Execute different validation steps based on risk assessment or user type
+  </Card>
+  
+  <Card title="Audit Trail" icon="clipboard-list">
+    Maintain detailed records of each validation step for compliance
+  </Card>
+  
+  <Card title="User-Friendly Flows" icon="user-check">
+    Guide users through complex processes with step-by-step instructions
+  </Card>
+</CardGroup>
+
+## Configuration
+
+Validation workflows are configured in your FAD SDK dashboard:
+
+1. **Create Validation ID**: Define a unique identifier for your workflow
+2. **Add Steps**: Select which biometric modules to include
+3. **Set Sequence**: Define the order of execution
+4. **Configure Thresholds**: Set pass/fail criteria for each step
+5. **Customize UI**: Tailor instructions and branding for each step
+
+## Notes
+
+<Note>
+  The `startBiometrics()` method requires `null` as the token parameter in the FadSDK constructor, as authentication is managed through the validation ID system.
+</Note>
+
+<Tip>
+  Use meaningful validation IDs that reflect the workflow purpose (e.g., `basic-kyc`, `high-risk-verification`, `employee-onboarding`) to make your code more maintainable.
+</Tip>
+
+<Warning>
+  Each validation step must complete successfully before proceeding to the next step. If a step fails, the workflow may terminate depending on your configuration.
+</Warning>
+
+## Related
+
+- [Biometrics by Steps Module](/modules/biometrics-by-steps)
+- [FadWeb4 Module](/modules/fadweb4)
+- [Error Handling Guide](/concepts/error-handling)
+- [Best Practices](/guides/best-practices)
